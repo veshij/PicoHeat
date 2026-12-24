@@ -1,0 +1,27 @@
+; GPIO0 output, normally high. One word = 0 start then 8 data bits LSB first.
+; Each 0 yields a 3/16-bit low pulse. An extra stop interval is harmless.
+.program heat_tx
+.wrap_target
+    pull block
+    set x, 8
+bits:
+    out pins, 1 [2]
+    set pins, 1 [11]
+    jmp x-- bits
+    nop [15]
+.wrap
+
+; GPIO1 input, idle low. Sample in the middle of a positive IrDA zero pulse.
+; 64 ticks/bit. First data sample at tick 70, subsequent samples 64 apart.
+.program heat_rx
+.wrap_target
+    wait 1 pin 0
+    set x, 7 [31]
+    nop [31]
+    nop [4]
+samples:
+    in pins, 1 [31]
+    jmp x-- samples [31]
+    push noblock
+    wait 0 pin 0
+.wrap

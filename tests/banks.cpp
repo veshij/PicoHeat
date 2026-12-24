@@ -1,0 +1,71 @@
+#include "../HeaterMonitor/Banks.h"
+#include <cassert>
+using namespace heat;
+struct Output {
+    unsigned n=0;
+    bool publish(const char *topic,const char *body,bool retain){
+        assert(!retain && strlen(body)<2048);
+        printf("%s %s\n",topic,body);++n;return true;
+    }
+};
+int main(){
+    const int sizes[]={15,3,6,8,128,6,21,21};
+    bool seen[8][128]={};
+    Reading r;r.problems=0;
+    Output out;const char *boot="1234567890abcdef";
+    for(unsigned t=1;t<=26;t++){
+        r.cycle=t;
+        assert(banks.select(10000*t,r));
+        uint8_t q[8];banks.request(q);
+        assert(!crc(q,8)&&q[0]==127&&q[1]==4&&q[4]==0);
+        unsigned b=q[2],a=q[3],n=q[5];
+        assert(b>0&&b<8&&n>0&&n<=8&&int(a+n)<=sizes[b]);
+        uint8_t p[21]={127,4,uint8_t(n*2)};
+        for(unsigned i=0;i<n;i++){
+            unsigned k=a+i;
+            assert(!seen[b][k]);seen[b][k]=true;
+            unsigned v=b*100+k;
+            if(b==1&&k==0)v=32767;
+            if(b==3&&k<4){
+                const char s[]="WV8840C ";
+                v=s[2*k]+256*s[2*k+1];
+            }
+            if(b==4&&k<32)v=k%2?0:0x1204;
+            if(b==4&&k>=64&&k<72)v=k==64?0x030c:65535;
+            if(b==4&&k>=72&&k<96)v=k==72?0:k==73?0xff00:k==95?1:65535;
+            p[3+2*i]=v>>8;p[4+2*i]=v;
+        }
+        unsigned z=3+2*n;
+        uint16_t c=crc(p,z);p[z]=c;p[z+1]=c>>8;
+        assert(!banks.accept(p,z+1));
+        p[3]^=1;assert(!banks.accept(p,z+2));p[3]^=1;
+        assert(banks.accept(p,z+2));
+        banks.finish(true,"OK",0,t,t*10000);
+        assert(banks.publishOne(out,"test",boot,t*10000+1));
+        if(t==3||t==4)assert(out.n==2);
+    }
+    assert(out.n==Regions);
+    for(int b=1;b<8;b++)for(int k=0;k<sizes[b];k++)assert(seen[b][k]);
+    assert(!banks.select(309999,r));
+    assert(banks.select(310000,r)&&banks.base()==72);
+    banks.finish(false,"No reply",0,31,310000);
+    assert(banks.select(320000,r)&&banks.base()==72);
+    banks.finish(false,"No reply",0,32,320000);
+    assert(!banks.select(330000,r));
+    char s[2048];assert(banks.format(Cycles,boot,330000,s,sizeof(s)));
+    assert(strstr(s,"\"ok\":false") && !strstr(s,"words"));
+    r.problems=1;
+    assert(banks.select(340000,r)&&banks.base()==0&&banks.bank()==4);
+    banks.finish(false,"Exception",2,34,340000);
+    assert(banks.select(350000,r)&&banks.base()==64);
+    banks.finish(false,"Exception",2,35,350000);
+    assert(!banks.select(360000,r));
+    assert(!banks.format(Major,boot,360000,s,10));
+    r.regs[5]=1310;r.regs[10]=1300;
+    banks.refreshControl(360000,r);
+    assert(banks.select(360000,r)&&banks.bank()==1);
+    banks.finish(false,"Exception",2,36,360000);
+    banks.refreshControl(370000,r);assert(!banks.select(370000,r));
+    banks.refreshControl(390000,r);assert(banks.select(390000,r)&&banks.bank()==1);
+    assert(banks.format(Major,boot,360000,s,sizeof(s))&&strstr(s,"\"exception\":2"));
+}

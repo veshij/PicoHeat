@@ -1,0 +1,34 @@
+# Build and development output
+/build/
+/out/
+/.local/
+.venv/
+__pycache__/
+*.py[cod]
+*.elf
+*.uf2
+*.map
+*.bin
+*.o
+*.exe
+*.pdb
+*.zip
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local state, credentials and captures
+.env
+.env.*
+*.dpapi
+*.key
+*.pem
+*.log
+*.csv
+*.sqlite*
+*.db
+*.db-*
+secrets.*
+credentials.*
+mqtt-status*.json
