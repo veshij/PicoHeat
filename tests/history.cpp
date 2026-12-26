@@ -1,5 +1,5 @@
 #include "../HeaterMonitor/HistoryLink.h"
-#include "../HeaterMonitor/Discovery.h"
+#include "../HeaterMonitor/Telemetry.h"
 #include "mocks/BrokerFixture.h"
 #include <cassert>
 #include <cstdio>

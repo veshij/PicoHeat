@@ -64,7 +64,35 @@ static void changingDial(unsigned interval,bool productFails){
     else assert(settings>180 && settings<335);
     fprintf(stderr,"PASS 360 dial changes at %u ms, %u Product failures, %u settings reads\n",interval,products,settings);
 }
+static void manualGap(){
+    Banks b;
+    Reading r{};
+    r.problems=0;
+    unsigned settings=0;
+    uint64_t now=0;
+    for(unsigned i=1;i<=100 && !b.values(Cycles);i++){
+        r.cycle=i;
+        if(i==4)now+=3600000;
+        else if(i>=5 && i<=25)now+=70000;
+        else now+=5000;
+        b.refreshControl(now,r);
+        assert(b.select(now,r));
+        if(i==3)assert(b.bank()==4 && b.base()==72);
+        if(i>=4 && i<=24 && b.bank()==1)++settings;
+        uint8_t frame[21]={127,4,uint8_t(b.words()*2)};
+        for(unsigned j=0;j<b.words();j++)frame[4+2*j]=i<=24?11:22;
+        const unsigned n=3+frame[2],sum=crc(frame,n);
+        frame[n]=sum;frame[n+1]=sum>>8;
+        assert(b.accept(frame,n+2));
+        b.finish(true,"OK",0,i,now);
+        if(i<=24)assert(!b.values(Cycles));
+    }
+    assert(settings>1 && b.values(Cycles));
+    for(unsigned j=0;j<24;j++)assert(b.values(Cycles)[j]==22);
+    fprintf(stderr,"PASS slow manual reads yield to Settings and restart incomplete blocks\n");
+}
 int main(){
+    manualGap();
     changingDial(10000,false);
     changingDial(40000,true);
     heat::Payload body;

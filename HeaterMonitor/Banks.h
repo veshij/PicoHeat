@@ -85,6 +85,7 @@ class Banks {
         bool dirty=false;
     } samples[Regions];
     uint16_t staging[32]={};
+    uint64_t lastPartMs=0;
     unsigned pending=(1u<<Regions)-1,active=Regions,offset=0,tries=0,prev=0,next=0;
     uint32_t startCycle=0,period=0;
     bool initialized=false,wasRefresh=false;
@@ -99,12 +100,20 @@ class Banks {
     }
     uint16_t lastDial=0,lastTarget=0;
 public:
+    // No partial block or cached control limits may cross a polling pause.
+    void reset(){*this=Banks{};}
     const uint16_t *values(unsigned i)const{
         return i<Regions && samples[i].ended && !samples[i].err?samples[i].data:nullptr;
     }
     // Maintain HA permission inputs independently of the five-minute event scan.
     // A refresh uses the regular extra read slot and never interrupts a block.
     void refreshControl(uint64_t ms,const Reading &r){
+        // Manual polls and silent controllers can leave a block open indefinitely.
+        if(active!=Regions && offset && ms-lastPartMs>=60000){
+            // Yield the slot so slow manual reads cannot starve other banks.
+            pending|=1u<<active;
+            active=Regions;
+        }
         const bool changed=r.regs[5]!=lastDial || r.regs[10]!=lastTarget;
         lastDial=r.regs[5];lastTarget=r.regs[10];
         // Transient failures restart the complete snapshot in a regular
@@ -148,7 +157,7 @@ public:
         auto &s=samples[active];
         if(ok){
             tries=0;offset+=words();
-            if(offset<regions[active].count)return;
+            if(offset<regions[active].count){lastPartMs=ms;return;}
             memcpy(s.data,staging,offset*sizeof(uint16_t));
         }else if(!code && ++tries<2)return;
         if(!ok && !code && active>=Major){

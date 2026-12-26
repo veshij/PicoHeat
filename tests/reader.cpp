@@ -29,6 +29,7 @@ void testDeadline(unsigned desired,unsigned age,unsigned stall,Fault failure=Fau
     session.confirmed=1300;
     session.receive(desired,"0123456789abcdef0123456789abcdef",tick-age,true);
     assert(reader.setback(session,sink,r));
+    assert(pinsReleased());
     assert(sink.entries==frames && sink.fc06==writes);
     if(stall>80){
         assert(!session.attempted && !writes && frames==4 && !strcmp(session.result,"TX timeout"));
@@ -56,7 +57,7 @@ int main(){
     fault=Fault::SecondMissing;
     for(int i=0;i<2;i++)assert(!reader.benchRead(r,true)&&!reader.locked);
     fault=Fault::None;
-    assert(reader.benchRead(r,true)&&r.tank==1299);
+    assert(reader.benchRead(r,true)&&r.tank==1299 && pinsReleased());
     Reader mixed;
     fault=Fault::SecondMissing;
     for(int i=0;i<2;i++)assert(!mixed.benchRead(r,true)&&!mixed.locked);
@@ -87,12 +88,12 @@ int main(){
     assert(!combined.setback(s,sink,r)&&combined.locked&&!writes);
     Reader manual;
     fault=Fault::Silent;
-    for(int i=1;i<=3;i++)assert(!manual.benchRead(r,false)&&manual.locked==(i==3));
+    for(int i=1;i<=3;i++)assert(!manual.benchRead(r,false)&&pinsReleased()&&manual.locked==(i==3));
     puts("PASS shared scan lockout across polls and preflight, silent manual requests, product failure excluded");
     for(auto f:{Fault::SecondMissing,Fault::BadCrc}){
         Reader bad;
         fault=f;
-        for(int i=1;i<=3;i++)assert(!bad.benchRead(r,true)&&bad.locked==(i==3));
+        for(int i=1;i<=3;i++)assert(!bad.benchRead(r,true)&&pinsReleased()&&bad.locked==(i==3));
     }
     puts("PASS PIO set/clear deadline at 5999/6000/6040 ms, FIFO wait, lost echo, silence, partial scans, CRC and recovery");
 }

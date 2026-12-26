@@ -81,6 +81,14 @@ public:
         stop("Read only");
         readOnly=true;
     }
+    bool readsOnly()const{return readOnly;}
+    const char *mode(const PollStatus &poll)const{
+        if(poll.locked)return "locked";
+        if(running())return "running";
+        if(!poll.active)return "paused";
+        if(readOnly)return "read_only";
+        return paired?"ready":"unpaired";
+    }
     bool canSetback()const{return paired && !readOnly && !control && !running() && !setback.pending;}
     void end(const char *why){goal=0;outcome=why;dirty=true;}
     // A request signed before STOP must never restart a paused reader.
@@ -143,10 +151,9 @@ public:
         const auto &[active,saved,locked,queued,dropped]=status;
         uint32_t now=millis();
         if(paired&&(!nonce[0]||now-issued>=7000))rotate(now);
-        const char *mode=!paired?"unpaired":locked?"locked":running()?"running":"ready";
         heat::JsonBuffer j{buf,len};
-        j.add("{\"fw\":\"" PICOHEAT_VERSION "\",\"auto\":%s,\"boot_auto\":%s,\"queued\":%u,\"dropped\":%lu,\"mode\":\"%s\",\"nonce\":\"%s\",\"ack\":\"%s\",\"count\":%u,\"result\":\"%s\",\"rx\":",
-                 active?"true":"false",saved?"true":"false",queued,(unsigned long)dropped,mode,paired?nonce:"",ack,unsigned(count),outcome);
+        j.add("{\"fw\":\"" PICOHEAT_VERSION "\",\"build\":\"" PICOHEAT_BUILD "\",\"auto\":%s,\"boot_auto\":%s,\"queued\":%u,\"dropped\":%lu,\"mode\":\"%s\",\"read_only\":%s,\"nonce\":\"%s\",\"ack\":\"%s\",\"count\":%u,\"result\":\"%s\",\"rx\":",
+                 active?"true":"false",saved?"true":"false",queued,(unsigned long)dropped,mode(status),readOnly?"true":"false",paired?nonce:"",ack,unsigned(count),outcome);
         heat::diag.append(j);
         j.add("}");
         if(!j.left)return false;

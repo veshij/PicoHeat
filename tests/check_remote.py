@@ -1,9 +1,6 @@
 """Run with the host remote.cpp executable as the only argument."""
-from pathlib import Path
-root=Path(__file__).resolve().parents[2]
-
 import sys,subprocess,hmac,json
-sys.path.insert(0,str(root))
+
 def parse_report(blob,key):
     data,sep,end=blob.rpartition(b',"mac":"')
     expected=hmac.digest(key,b'PicoHeat/1.14/setback/status|'+data+b'}','sha256').hex().encode()

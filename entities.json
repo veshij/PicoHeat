@@ -5,12 +5,10 @@
   ],
   "name": "PicoHeat",
   "manufacturer": "PicoHeat",
-  "model": "Pico 2 W · WV8860A",
-  "sw_version": "1.9"
+  "model": "Pico 2 W · WV8860A"
  },
  "origin": {
-  "name": "PicoHeat HA bridge",
-  "sw_version": "1.0"
+  "name": "PicoHeat Direct"
  },
  "components": {
   "ph_0123456789ABCDEF_com_heating": {
@@ -859,8 +857,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b1_r0",
    "name": "B1 R0 · Settings",
    "default_entity_id": "sensor.picoheat_b1_r0",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/1",
-   "value_template": "{{ value_json['r0'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/1",
+   "value_template": "{{ (value_json.words[0]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -874,8 +872,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b1_r1",
    "name": "B1 R1 · Settings",
    "default_entity_id": "sensor.picoheat_b1_r1",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/1",
-   "value_template": "{{ value_json['r1'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/1",
+   "value_template": "{{ (value_json.words[1]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -889,8 +887,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b1_r2",
    "name": "B1 R2 · Settings",
    "default_entity_id": "sensor.picoheat_b1_r2",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/1",
-   "value_template": "{{ value_json['r2'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/1",
+   "value_template": "{{ (value_json.words[2]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -904,8 +902,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b1_setback_f",
    "name": "Active Setback",
    "default_entity_id": "sensor.picoheat_b1_setback_f",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/1",
-   "value_template": "{{ value_json['setback_f'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/1",
+   "value_template": "{{ (value_json.setback_f) if value_json.ok else none }}",
    "expire_after": 130,
    "unit_of_measurement": "°F",
    "device_class": "temperature",
@@ -921,8 +919,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b1_hysteresis_override_f",
    "name": "Hysteresis override",
    "default_entity_id": "sensor.picoheat_b1_hysteresis_override_f",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/1",
-   "value_template": "{{ value_json['hysteresis_override_f'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/1",
+   "value_template": "{{ (value_json.hysteresis_override_f) if value_json.ok else none }}",
    "expire_after": 130,
    "unit_of_measurement": "°F",
    "entity_category": "diagnostic",
@@ -937,8 +935,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b1_problem_word",
    "name": "Fault word",
    "default_entity_id": "sensor.picoheat_b1_problem_word",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/1",
-   "value_template": "{{ value_json['problem_word'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/1",
+   "value_template": "{{ (value_json.problem_word) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -952,8 +950,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b2_r0",
    "name": "B2 R0 · Service words",
    "default_entity_id": "sensor.picoheat_b2_r0",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/2",
-   "value_template": "{{ value_json['r0'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/2",
+   "value_template": "{{ (value_json.words[0]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -967,8 +965,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b2_r1",
    "name": "B2 R1 · Service words",
    "default_entity_id": "sensor.picoheat_b2_r1",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/2",
-   "value_template": "{{ value_json['r1'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/2",
+   "value_template": "{{ (value_json.words[1]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -982,8 +980,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b2_r2",
    "name": "B2 R2 · Service words",
    "default_entity_id": "sensor.picoheat_b2_r2",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/2",
-   "value_template": "{{ value_json['r2'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/2",
+   "value_template": "{{ (value_json.words[2]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -997,8 +995,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b2_r3",
    "name": "B2 R3 · Service words",
    "default_entity_id": "sensor.picoheat_b2_r3",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/2",
-   "value_template": "{{ value_json['r3'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/2",
+   "value_template": "{{ (value_json.words[3]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1012,8 +1010,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b2_r4",
    "name": "B2 R4 · Service words",
    "default_entity_id": "sensor.picoheat_b2_r4",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/2",
-   "value_template": "{{ value_json['r4'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/2",
+   "value_template": "{{ (value_json.words[4]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1027,8 +1025,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b2_r5",
    "name": "B2 R5 · Service words",
    "default_entity_id": "sensor.picoheat_b2_r5",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/2",
-   "value_template": "{{ value_json['r5'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/2",
+   "value_template": "{{ (value_json.words[5]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1042,8 +1040,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b2_command_byte",
    "name": "Command code",
    "default_entity_id": "sensor.picoheat_b2_command_byte",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/2",
-   "value_template": "{{ value_json['command_byte'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/2",
+   "value_template": "{{ (value_json.command_byte) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1057,8 +1055,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b2_status_byte",
    "name": "Status byte",
    "default_entity_id": "sensor.picoheat_b2_status_byte",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/2",
-   "value_template": "{{ value_json['status_byte'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/2",
+   "value_template": "{{ (value_json.status_byte) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1072,8 +1070,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b2_argument",
    "name": "Command argument",
    "default_entity_id": "sensor.picoheat_b2_argument",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/2",
-   "value_template": "{{ value_json['argument'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/2",
+   "value_template": "{{ (value_json.argument) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1087,8 +1085,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b3_r0",
    "name": "B3 R0 · Model and limits",
    "default_entity_id": "sensor.picoheat_b3_r0",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/3",
-   "value_template": "{{ value_json['r0'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/3",
+   "value_template": "{{ (value_json.words[0]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1102,8 +1100,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b3_r1",
    "name": "B3 R1 · Model and limits",
    "default_entity_id": "sensor.picoheat_b3_r1",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/3",
-   "value_template": "{{ value_json['r1'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/3",
+   "value_template": "{{ (value_json.words[1]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1117,8 +1115,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b3_r2",
    "name": "B3 R2 · Model and limits",
    "default_entity_id": "sensor.picoheat_b3_r2",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/3",
-   "value_template": "{{ value_json['r2'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/3",
+   "value_template": "{{ (value_json.words[2]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1132,8 +1130,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b3_r3",
    "name": "B3 R3 · Model and limits",
    "default_entity_id": "sensor.picoheat_b3_r3",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/3",
-   "value_template": "{{ value_json['r3'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/3",
+   "value_template": "{{ (value_json.words[3]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1147,8 +1145,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b3_r4",
    "name": "B3 R4 · Model and limits",
    "default_entity_id": "sensor.picoheat_b3_r4",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/3",
-   "value_template": "{{ value_json['r4'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/3",
+   "value_template": "{{ (value_json.words[4]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1162,8 +1160,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b3_r5",
    "name": "B3 R5 · Model and limits",
    "default_entity_id": "sensor.picoheat_b3_r5",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/3",
-   "value_template": "{{ value_json['r5'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/3",
+   "value_template": "{{ (value_json.words[5]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1177,8 +1175,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b3_r6",
    "name": "B3 R6 · Model and limits",
    "default_entity_id": "sensor.picoheat_b3_r6",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/3",
-   "value_template": "{{ value_json['r6'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/3",
+   "value_template": "{{ (value_json.words[6]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1192,8 +1190,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b3_r7",
    "name": "B3 R7 · Model and limits",
    "default_entity_id": "sensor.picoheat_b3_r7",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/3",
-   "value_template": "{{ value_json['r7'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/3",
+   "value_template": "{{ (value_json.words[7]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1207,8 +1205,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b3_model",
    "name": "Model",
    "default_entity_id": "sensor.picoheat_b3_model",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/3",
-   "value_template": "{{ value_json['model'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/3",
+   "value_template": "{{ (value_json.model) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1222,8 +1220,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b3_setback_min_f",
    "name": "Minimum Setback temperature",
    "default_entity_id": "sensor.picoheat_b3_setback_min_f",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/3",
-   "value_template": "{{ value_json['setback_min_f'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/3",
+   "value_template": "{{ (value_json.setback_min_f) if value_json.ok else none }}",
    "expire_after": 130,
    "unit_of_measurement": "°F",
    "device_class": "temperature",
@@ -1239,8 +1237,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b3_setback_max_f",
    "name": "Maximum Setback temperature",
    "default_entity_id": "sensor.picoheat_b3_setback_max_f",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/3",
-   "value_template": "{{ value_json['setback_max_f'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/3",
+   "value_template": "{{ (value_json.setback_max_f) if value_json.ok else none }}",
    "expire_after": 130,
    "unit_of_measurement": "°F",
    "device_class": "temperature",
@@ -1256,8 +1254,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b3_hysteresis_max_f",
    "name": "Maximum hysteresis",
    "default_entity_id": "sensor.picoheat_b3_hysteresis_max_f",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/3",
-   "value_template": "{{ value_json['hysteresis_max_f'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/3",
+   "value_template": "{{ (value_json.hysteresis_max_f) if value_json.ok else none }}",
    "expire_after": 130,
    "unit_of_measurement": "°F",
    "entity_category": "diagnostic",
@@ -1272,8 +1270,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b3_hysteresis_min_f",
    "name": "Minimum hysteresis",
    "default_entity_id": "sensor.picoheat_b3_hysteresis_min_f",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/3",
-   "value_template": "{{ value_json['hysteresis_min_f'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/3",
+   "value_template": "{{ (value_json.hysteresis_min_f) if value_json.ok else none }}",
    "expire_after": 130,
    "unit_of_measurement": "°F",
    "entity_category": "diagnostic",
@@ -1288,8 +1286,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r0",
    "name": "B4 R0 · Major event log",
    "default_entity_id": "sensor.picoheat_b4_r0",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/major",
-   "value_template": "{{ value_json['r0'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/major",
+   "value_template": "{{ (value_json.words[0]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1303,8 +1301,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r1",
    "name": "B4 R1 · Major event log",
    "default_entity_id": "sensor.picoheat_b4_r1",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/major",
-   "value_template": "{{ value_json['r1'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/major",
+   "value_template": "{{ (value_json.words[1]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1318,8 +1316,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r2",
    "name": "B4 R2 · Major event log",
    "default_entity_id": "sensor.picoheat_b4_r2",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/major",
-   "value_template": "{{ value_json['r2'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/major",
+   "value_template": "{{ (value_json.words[2]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1333,8 +1331,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r3",
    "name": "B4 R3 · Major event log",
    "default_entity_id": "sensor.picoheat_b4_r3",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/major",
-   "value_template": "{{ value_json['r3'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/major",
+   "value_template": "{{ (value_json.words[3]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1348,8 +1346,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r4",
    "name": "B4 R4 · Major event log",
    "default_entity_id": "sensor.picoheat_b4_r4",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/major",
-   "value_template": "{{ value_json['r4'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/major",
+   "value_template": "{{ (value_json.words[4]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1363,8 +1361,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r5",
    "name": "B4 R5 · Major event log",
    "default_entity_id": "sensor.picoheat_b4_r5",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/major",
-   "value_template": "{{ value_json['r5'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/major",
+   "value_template": "{{ (value_json.words[5]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1378,8 +1376,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r6",
    "name": "B4 R6 · Major event log",
    "default_entity_id": "sensor.picoheat_b4_r6",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/major",
-   "value_template": "{{ value_json['r6'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/major",
+   "value_template": "{{ (value_json.words[6]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1393,8 +1391,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r7",
    "name": "B4 R7 · Major event log",
    "default_entity_id": "sensor.picoheat_b4_r7",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/major",
-   "value_template": "{{ value_json['r7'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/major",
+   "value_template": "{{ (value_json.words[7]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1408,8 +1406,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r8",
    "name": "B4 R8 · Major event log",
    "default_entity_id": "sensor.picoheat_b4_r8",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/major",
-   "value_template": "{{ value_json['r8'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/major",
+   "value_template": "{{ (value_json.words[8]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1423,8 +1421,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r9",
    "name": "B4 R9 · Major event log",
    "default_entity_id": "sensor.picoheat_b4_r9",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/major",
-   "value_template": "{{ value_json['r9'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/major",
+   "value_template": "{{ (value_json.words[9]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1438,8 +1436,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r10",
    "name": "B4 R10 · Major event log",
    "default_entity_id": "sensor.picoheat_b4_r10",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/major",
-   "value_template": "{{ value_json['r10'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/major",
+   "value_template": "{{ (value_json.words[10]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1453,8 +1451,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r11",
    "name": "B4 R11 · Major event log",
    "default_entity_id": "sensor.picoheat_b4_r11",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/major",
-   "value_template": "{{ value_json['r11'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/major",
+   "value_template": "{{ (value_json.words[11]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1468,8 +1466,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r12",
    "name": "B4 R12 · Major event log",
    "default_entity_id": "sensor.picoheat_b4_r12",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/major",
-   "value_template": "{{ value_json['r12'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/major",
+   "value_template": "{{ (value_json.words[12]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1483,8 +1481,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r13",
    "name": "B4 R13 · Major event log",
    "default_entity_id": "sensor.picoheat_b4_r13",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/major",
-   "value_template": "{{ value_json['r13'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/major",
+   "value_template": "{{ (value_json.words[13]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1498,8 +1496,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r14",
    "name": "B4 R14 · Major event log",
    "default_entity_id": "sensor.picoheat_b4_r14",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/major",
-   "value_template": "{{ value_json['r14'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/major",
+   "value_template": "{{ (value_json.words[14]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1513,8 +1511,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r15",
    "name": "B4 R15 · Major event log",
    "default_entity_id": "sensor.picoheat_b4_r15",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/major",
-   "value_template": "{{ value_json['r15'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/major",
+   "value_template": "{{ (value_json.words[15]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1528,8 +1526,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r16",
    "name": "B4 R16 · Major event log",
    "default_entity_id": "sensor.picoheat_b4_r16",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/major",
-   "value_template": "{{ value_json['r16'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/major",
+   "value_template": "{{ (value_json.words[16]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1543,8 +1541,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r17",
    "name": "B4 R17 · Major event log",
    "default_entity_id": "sensor.picoheat_b4_r17",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/major",
-   "value_template": "{{ value_json['r17'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/major",
+   "value_template": "{{ (value_json.words[17]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1558,8 +1556,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r18",
    "name": "B4 R18 · Major event log",
    "default_entity_id": "sensor.picoheat_b4_r18",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/major",
-   "value_template": "{{ value_json['r18'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/major",
+   "value_template": "{{ (value_json.words[18]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1573,8 +1571,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r19",
    "name": "B4 R19 · Major event log",
    "default_entity_id": "sensor.picoheat_b4_r19",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/major",
-   "value_template": "{{ value_json['r19'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/major",
+   "value_template": "{{ (value_json.words[19]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1588,8 +1586,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r20",
    "name": "B4 R20 · Major event log",
    "default_entity_id": "sensor.picoheat_b4_r20",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/major",
-   "value_template": "{{ value_json['r20'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/major",
+   "value_template": "{{ (value_json.words[20]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1603,8 +1601,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r21",
    "name": "B4 R21 · Major event log",
    "default_entity_id": "sensor.picoheat_b4_r21",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/major",
-   "value_template": "{{ value_json['r21'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/major",
+   "value_template": "{{ (value_json.words[21]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1618,8 +1616,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r22",
    "name": "B4 R22 · Major event log",
    "default_entity_id": "sensor.picoheat_b4_r22",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/major",
-   "value_template": "{{ value_json['r22'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/major",
+   "value_template": "{{ (value_json.words[22]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1633,8 +1631,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r23",
    "name": "B4 R23 · Major event log",
    "default_entity_id": "sensor.picoheat_b4_r23",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/major",
-   "value_template": "{{ value_json['r23'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/major",
+   "value_template": "{{ (value_json.words[23]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1648,8 +1646,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r24",
    "name": "B4 R24 · Major event log",
    "default_entity_id": "sensor.picoheat_b4_r24",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/major",
-   "value_template": "{{ value_json['r24'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/major",
+   "value_template": "{{ (value_json.words[24]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1663,8 +1661,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r25",
    "name": "B4 R25 · Major event log",
    "default_entity_id": "sensor.picoheat_b4_r25",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/major",
-   "value_template": "{{ value_json['r25'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/major",
+   "value_template": "{{ (value_json.words[25]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1678,8 +1676,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r26",
    "name": "B4 R26 · Major event log",
    "default_entity_id": "sensor.picoheat_b4_r26",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/major",
-   "value_template": "{{ value_json['r26'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/major",
+   "value_template": "{{ (value_json.words[26]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1693,8 +1691,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r27",
    "name": "B4 R27 · Major event log",
    "default_entity_id": "sensor.picoheat_b4_r27",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/major",
-   "value_template": "{{ value_json['r27'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/major",
+   "value_template": "{{ (value_json.words[27]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1708,8 +1706,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r28",
    "name": "B4 R28 · Major event log",
    "default_entity_id": "sensor.picoheat_b4_r28",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/major",
-   "value_template": "{{ value_json['r28'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/major",
+   "value_template": "{{ (value_json.words[28]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1723,8 +1721,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r29",
    "name": "B4 R29 · Major event log",
    "default_entity_id": "sensor.picoheat_b4_r29",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/major",
-   "value_template": "{{ value_json['r29'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/major",
+   "value_template": "{{ (value_json.words[29]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1738,8 +1736,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r30",
    "name": "B4 R30 · Major event log",
    "default_entity_id": "sensor.picoheat_b4_r30",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/major",
-   "value_template": "{{ value_json['r30'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/major",
+   "value_template": "{{ (value_json.words[30]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1753,8 +1751,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r31",
    "name": "B4 R31 · Major event log",
    "default_entity_id": "sensor.picoheat_b4_r31",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/major",
-   "value_template": "{{ value_json['r31'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/major",
+   "value_template": "{{ (value_json.words[31]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1768,11 +1766,11 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_major_event_count",
    "name": "Major event count",
    "default_entity_id": "sensor.picoheat_b4_major_event_count",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/major",
-   "value_template": "{{ value_json['event_count'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/major",
+   "value_template": "{{ (value_json.events | length) if value_json.ok else none }}",
    "expire_after": 130,
    "json_attributes_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/major",
-   "json_attributes_template": "{{ {\"events\": value_json.events} | tojson }}",
+   "json_attributes_template": "{{ {\"events\": value_json.events | default([])} | tojson }}",
    "entity_category": "diagnostic",
    "availability": [
     {
@@ -1785,8 +1783,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r32",
    "name": "B4 R32 · Calibration",
    "default_entity_id": "sensor.picoheat_b4_r32",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['r32'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.words[0]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1800,8 +1798,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r33",
    "name": "B4 R33 · Calibration",
    "default_entity_id": "sensor.picoheat_b4_r33",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['r33'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.words[1]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1815,8 +1813,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r34",
    "name": "B4 R34 · Calibration",
    "default_entity_id": "sensor.picoheat_b4_r34",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['r34'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.words[2]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1830,8 +1828,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r35",
    "name": "B4 R35 · Calibration",
    "default_entity_id": "sensor.picoheat_b4_r35",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['r35'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.words[3]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1845,8 +1843,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r36",
    "name": "B4 R36 · Calibration",
    "default_entity_id": "sensor.picoheat_b4_r36",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['r36'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.words[4]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1860,8 +1858,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r37",
    "name": "B4 R37 · Calibration",
    "default_entity_id": "sensor.picoheat_b4_r37",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['r37'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.words[5]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1875,8 +1873,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r38",
    "name": "B4 R38 · Calibration",
    "default_entity_id": "sensor.picoheat_b4_r38",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['r38'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.words[6]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1890,8 +1888,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r39",
    "name": "B4 R39 · Calibration",
    "default_entity_id": "sensor.picoheat_b4_r39",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['r39'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.words[7]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1905,8 +1903,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r40",
    "name": "B4 R40 · Calibration",
    "default_entity_id": "sensor.picoheat_b4_r40",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['r40'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.words[8]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1920,8 +1918,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r41",
    "name": "B4 R41 · Calibration",
    "default_entity_id": "sensor.picoheat_b4_r41",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['r41'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.words[9]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1935,8 +1933,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r42",
    "name": "B4 R42 · Calibration",
    "default_entity_id": "sensor.picoheat_b4_r42",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['r42'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.words[10]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1950,8 +1948,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r43",
    "name": "B4 R43 · Calibration",
    "default_entity_id": "sensor.picoheat_b4_r43",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['r43'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.words[11]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1965,8 +1963,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r44",
    "name": "B4 R44 · Calibration",
    "default_entity_id": "sensor.picoheat_b4_r44",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['r44'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.words[12]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1980,8 +1978,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r45",
    "name": "B4 R45 · Calibration",
    "default_entity_id": "sensor.picoheat_b4_r45",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['r45'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.words[13]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -1995,8 +1993,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r46",
    "name": "B4 R46 · Calibration",
    "default_entity_id": "sensor.picoheat_b4_r46",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['r46'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.words[14]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2010,8 +2008,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r47",
    "name": "B4 R47 · Calibration",
    "default_entity_id": "sensor.picoheat_b4_r47",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['r47'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.words[15]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2025,8 +2023,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r48",
    "name": "B4 R48 · Calibration",
    "default_entity_id": "sensor.picoheat_b4_r48",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['r48'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.words[16]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2040,8 +2038,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r49",
    "name": "B4 R49 · Calibration",
    "default_entity_id": "sensor.picoheat_b4_r49",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['r49'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.words[17]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2055,8 +2053,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r50",
    "name": "B4 R50 · Calibration",
    "default_entity_id": "sensor.picoheat_b4_r50",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['r50'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.words[18]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2070,8 +2068,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r51",
    "name": "B4 R51 · Calibration",
    "default_entity_id": "sensor.picoheat_b4_r51",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['r51'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.words[19]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2085,8 +2083,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r52",
    "name": "B4 R52 · Calibration",
    "default_entity_id": "sensor.picoheat_b4_r52",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['r52'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.words[20]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2100,8 +2098,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r53",
    "name": "B4 R53 · Calibration",
    "default_entity_id": "sensor.picoheat_b4_r53",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['r53'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.words[21]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2115,8 +2113,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r54",
    "name": "B4 R54 · Calibration",
    "default_entity_id": "sensor.picoheat_b4_r54",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['r54'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.words[22]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2130,8 +2128,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r55",
    "name": "B4 R55 · Calibration",
    "default_entity_id": "sensor.picoheat_b4_r55",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['r55'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.words[23]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2145,8 +2143,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r56",
    "name": "B4 R56 · Calibration",
    "default_entity_id": "sensor.picoheat_b4_r56",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['r56'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.words[24]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2160,8 +2158,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r57",
    "name": "B4 R57 · Calibration",
    "default_entity_id": "sensor.picoheat_b4_r57",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['r57'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.words[25]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2175,8 +2173,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r58",
    "name": "B4 R58 · Calibration",
    "default_entity_id": "sensor.picoheat_b4_r58",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['r58'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.words[26]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2190,8 +2188,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r59",
    "name": "B4 R59 · Calibration",
    "default_entity_id": "sensor.picoheat_b4_r59",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['r59'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.words[27]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2205,8 +2203,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r60",
    "name": "B4 R60 · Calibration",
    "default_entity_id": "sensor.picoheat_b4_r60",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['r60'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.words[28]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2220,8 +2218,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r61",
    "name": "B4 R61 · Calibration",
    "default_entity_id": "sensor.picoheat_b4_r61",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['r61'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.words[29]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2235,8 +2233,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r62",
    "name": "B4 R62 · Calibration",
    "default_entity_id": "sensor.picoheat_b4_r62",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['r62'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.words[30]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2250,8 +2248,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r63",
    "name": "B4 R63 · Calibration",
    "default_entity_id": "sensor.picoheat_b4_r63",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['r63'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.words[31]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2265,8 +2263,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_calibration_dco_backup",
    "name": "Backup DCO calibration",
    "default_entity_id": "sensor.picoheat_b4_calibration_dco_backup",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['dco_backup'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.dco_backup) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2280,8 +2278,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_calibration_pilot_bytes",
    "name": "Pilot ignition bytes",
    "default_entity_id": "sensor.picoheat_b4_calibration_pilot_bytes",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['pilot_bytes'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.pilot_bytes | tojson) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2295,8 +2293,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_calibration_primary_pilot",
    "name": "primary pilot",
    "default_entity_id": "sensor.picoheat_b4_calibration_primary_pilot",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['primary_pilot'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.primary.pilot) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2310,8 +2308,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_calibration_primary_low",
    "name": "primary low",
    "default_entity_id": "sensor.picoheat_b4_calibration_primary_low",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['primary_low'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.primary.low) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2325,8 +2323,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_calibration_primary_hot",
    "name": "primary hot",
    "default_entity_id": "sensor.picoheat_b4_calibration_primary_hot",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['primary_hot'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.primary.hot) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2340,8 +2338,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_calibration_primary_very_hot",
    "name": "primary very hot",
    "default_entity_id": "sensor.picoheat_b4_calibration_primary_very_hot",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['primary_very_hot'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.primary.very_hot) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2355,8 +2353,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_calibration_primary_mcu_offset",
    "name": "primary mcu offset",
    "default_entity_id": "sensor.picoheat_b4_calibration_primary_mcu_offset",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['primary_mcu_offset'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.primary.mcu_offset) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2370,8 +2368,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_calibration_primary_checksum",
    "name": "primary checksum",
    "default_entity_id": "sensor.picoheat_b4_calibration_primary_checksum",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['primary_checksum'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.primary.checksum) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2385,8 +2383,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_calibration_backup_pilot",
    "name": "backup pilot",
    "default_entity_id": "sensor.picoheat_b4_calibration_backup_pilot",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['backup_pilot'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.backup.pilot) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2400,8 +2398,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_calibration_backup_low",
    "name": "backup low",
    "default_entity_id": "sensor.picoheat_b4_calibration_backup_low",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['backup_low'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.backup.low) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2415,8 +2413,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_calibration_backup_hot",
    "name": "backup hot",
    "default_entity_id": "sensor.picoheat_b4_calibration_backup_hot",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['backup_hot'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.backup.hot) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2430,8 +2428,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_calibration_backup_very_hot",
    "name": "backup very hot",
    "default_entity_id": "sensor.picoheat_b4_calibration_backup_very_hot",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['backup_very_hot'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.backup.very_hot) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2445,8 +2443,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_calibration_backup_mcu_offset",
    "name": "backup mcu offset",
    "default_entity_id": "sensor.picoheat_b4_calibration_backup_mcu_offset",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['backup_mcu_offset'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.backup.mcu_offset) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2460,8 +2458,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_calibration_backup_checksum",
    "name": "backup checksum",
    "default_entity_id": "sensor.picoheat_b4_calibration_backup_checksum",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/calibration",
-   "value_template": "{{ value_json['backup_checksum'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/calibration",
+   "value_template": "{{ (value_json.backup.checksum) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2475,8 +2473,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r64",
    "name": "B4 R64 · Minor event log",
    "default_entity_id": "sensor.picoheat_b4_r64",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/minor",
-   "value_template": "{{ value_json['r64'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/minor",
+   "value_template": "{{ (value_json.words[0]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2490,8 +2488,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r65",
    "name": "B4 R65 · Minor event log",
    "default_entity_id": "sensor.picoheat_b4_r65",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/minor",
-   "value_template": "{{ value_json['r65'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/minor",
+   "value_template": "{{ (value_json.words[1]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2505,8 +2503,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r66",
    "name": "B4 R66 · Minor event log",
    "default_entity_id": "sensor.picoheat_b4_r66",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/minor",
-   "value_template": "{{ value_json['r66'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/minor",
+   "value_template": "{{ (value_json.words[2]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2520,8 +2518,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r67",
    "name": "B4 R67 · Minor event log",
    "default_entity_id": "sensor.picoheat_b4_r67",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/minor",
-   "value_template": "{{ value_json['r67'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/minor",
+   "value_template": "{{ (value_json.words[3]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2535,8 +2533,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r68",
    "name": "B4 R68 · Minor event log",
    "default_entity_id": "sensor.picoheat_b4_r68",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/minor",
-   "value_template": "{{ value_json['r68'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/minor",
+   "value_template": "{{ (value_json.words[4]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2550,8 +2548,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r69",
    "name": "B4 R69 · Minor event log",
    "default_entity_id": "sensor.picoheat_b4_r69",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/minor",
-   "value_template": "{{ value_json['r69'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/minor",
+   "value_template": "{{ (value_json.words[5]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2565,8 +2563,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r70",
    "name": "B4 R70 · Minor event log",
    "default_entity_id": "sensor.picoheat_b4_r70",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/minor",
-   "value_template": "{{ value_json['r70'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/minor",
+   "value_template": "{{ (value_json.words[6]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2580,8 +2578,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r71",
    "name": "B4 R71 · Minor event log",
    "default_entity_id": "sensor.picoheat_b4_r71",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/minor",
-   "value_template": "{{ value_json['r71'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/minor",
+   "value_template": "{{ (value_json.words[7]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2595,11 +2593,11 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_minor_event_count",
    "name": "Minor event count",
    "default_entity_id": "sensor.picoheat_b4_minor_event_count",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/minor",
-   "value_template": "{{ value_json['event_count'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/minor",
+   "value_template": "{{ (value_json.events | length) if value_json.ok else none }}",
    "expire_after": 130,
    "json_attributes_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/minor",
-   "json_attributes_template": "{{ {\"events\": value_json.events} | tojson }}",
+   "json_attributes_template": "{{ {\"events\": value_json.events | default([])} | tojson }}",
    "entity_category": "diagnostic",
    "availability": [
     {
@@ -2612,8 +2610,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r72",
    "name": "B4 R72 · Heating cycles",
    "default_entity_id": "sensor.picoheat_b4_r72",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/cycles",
-   "value_template": "{{ value_json['r72'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/cycles",
+   "value_template": "{{ (value_json.words[0]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2627,8 +2625,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r73",
    "name": "B4 R73 · Heating cycles",
    "default_entity_id": "sensor.picoheat_b4_r73",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/cycles",
-   "value_template": "{{ value_json['r73'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/cycles",
+   "value_template": "{{ (value_json.words[1]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2642,8 +2640,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r74",
    "name": "B4 R74 · Heating cycles",
    "default_entity_id": "sensor.picoheat_b4_r74",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/cycles",
-   "value_template": "{{ value_json['r74'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/cycles",
+   "value_template": "{{ (value_json.words[2]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2657,8 +2655,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r75",
    "name": "B4 R75 · Heating cycles",
    "default_entity_id": "sensor.picoheat_b4_r75",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/cycles",
-   "value_template": "{{ value_json['r75'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/cycles",
+   "value_template": "{{ (value_json.words[3]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2672,8 +2670,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r76",
    "name": "B4 R76 · Heating cycles",
    "default_entity_id": "sensor.picoheat_b4_r76",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/cycles",
-   "value_template": "{{ value_json['r76'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/cycles",
+   "value_template": "{{ (value_json.words[4]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2687,8 +2685,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r77",
    "name": "B4 R77 · Heating cycles",
    "default_entity_id": "sensor.picoheat_b4_r77",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/cycles",
-   "value_template": "{{ value_json['r77'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/cycles",
+   "value_template": "{{ (value_json.words[5]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2702,8 +2700,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r78",
    "name": "B4 R78 · Heating cycles",
    "default_entity_id": "sensor.picoheat_b4_r78",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/cycles",
-   "value_template": "{{ value_json['r78'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/cycles",
+   "value_template": "{{ (value_json.words[6]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2717,8 +2715,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r79",
    "name": "B4 R79 · Heating cycles",
    "default_entity_id": "sensor.picoheat_b4_r79",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/cycles",
-   "value_template": "{{ value_json['r79'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/cycles",
+   "value_template": "{{ (value_json.words[7]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2732,8 +2730,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r80",
    "name": "B4 R80 · Heating cycles",
    "default_entity_id": "sensor.picoheat_b4_r80",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/cycles",
-   "value_template": "{{ value_json['r80'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/cycles",
+   "value_template": "{{ (value_json.words[8]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2747,8 +2745,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r81",
    "name": "B4 R81 · Heating cycles",
    "default_entity_id": "sensor.picoheat_b4_r81",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/cycles",
-   "value_template": "{{ value_json['r81'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/cycles",
+   "value_template": "{{ (value_json.words[9]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2762,8 +2760,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r82",
    "name": "B4 R82 · Heating cycles",
    "default_entity_id": "sensor.picoheat_b4_r82",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/cycles",
-   "value_template": "{{ value_json['r82'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/cycles",
+   "value_template": "{{ (value_json.words[10]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2777,8 +2775,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r83",
    "name": "B4 R83 · Heating cycles",
    "default_entity_id": "sensor.picoheat_b4_r83",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/cycles",
-   "value_template": "{{ value_json['r83'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/cycles",
+   "value_template": "{{ (value_json.words[11]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2792,8 +2790,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r84",
    "name": "B4 R84 · Heating cycles",
    "default_entity_id": "sensor.picoheat_b4_r84",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/cycles",
-   "value_template": "{{ value_json['r84'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/cycles",
+   "value_template": "{{ (value_json.words[12]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2807,8 +2805,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r85",
    "name": "B4 R85 · Heating cycles",
    "default_entity_id": "sensor.picoheat_b4_r85",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/cycles",
-   "value_template": "{{ value_json['r85'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/cycles",
+   "value_template": "{{ (value_json.words[13]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2822,8 +2820,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r86",
    "name": "B4 R86 · Heating cycles",
    "default_entity_id": "sensor.picoheat_b4_r86",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/cycles",
-   "value_template": "{{ value_json['r86'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/cycles",
+   "value_template": "{{ (value_json.words[14]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2837,8 +2835,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r87",
    "name": "B4 R87 · Heating cycles",
    "default_entity_id": "sensor.picoheat_b4_r87",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/cycles",
-   "value_template": "{{ value_json['r87'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/cycles",
+   "value_template": "{{ (value_json.words[15]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2852,8 +2850,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r88",
    "name": "B4 R88 · Heating cycles",
    "default_entity_id": "sensor.picoheat_b4_r88",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/cycles",
-   "value_template": "{{ value_json['r88'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/cycles",
+   "value_template": "{{ (value_json.words[16]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2867,8 +2865,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r89",
    "name": "B4 R89 · Heating cycles",
    "default_entity_id": "sensor.picoheat_b4_r89",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/cycles",
-   "value_template": "{{ value_json['r89'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/cycles",
+   "value_template": "{{ (value_json.words[17]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2882,8 +2880,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r90",
    "name": "B4 R90 · Heating cycles",
    "default_entity_id": "sensor.picoheat_b4_r90",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/cycles",
-   "value_template": "{{ value_json['r90'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/cycles",
+   "value_template": "{{ (value_json.words[18]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2897,8 +2895,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r91",
    "name": "B4 R91 · Heating cycles",
    "default_entity_id": "sensor.picoheat_b4_r91",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/cycles",
-   "value_template": "{{ value_json['r91'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/cycles",
+   "value_template": "{{ (value_json.words[19]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2912,8 +2910,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r92",
    "name": "B4 R92 · Heating cycles",
    "default_entity_id": "sensor.picoheat_b4_r92",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/cycles",
-   "value_template": "{{ value_json['r92'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/cycles",
+   "value_template": "{{ (value_json.words[20]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2927,8 +2925,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r93",
    "name": "B4 R93 · Heating cycles",
    "default_entity_id": "sensor.picoheat_b4_r93",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/cycles",
-   "value_template": "{{ value_json['r93'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/cycles",
+   "value_template": "{{ (value_json.words[21]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2942,8 +2940,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r94",
    "name": "B4 R94 · Heating cycles",
    "default_entity_id": "sensor.picoheat_b4_r94",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/cycles",
-   "value_template": "{{ value_json['r94'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/cycles",
+   "value_template": "{{ (value_json.words[22]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2957,8 +2955,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r95",
    "name": "B4 R95 · Heating cycles",
    "default_entity_id": "sensor.picoheat_b4_r95",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/cycles",
-   "value_template": "{{ value_json['r95'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/cycles",
+   "value_template": "{{ (value_json.words[23]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2972,8 +2970,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_cycles_cycles_estimate",
    "name": "Estimated heating cycles",
    "default_entity_id": "sensor.picoheat_b4_cycles_cycles_estimate",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/cycles",
-   "value_template": "{{ value_json['cycles_estimate'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/cycles",
+   "value_template": "{{ (value_json.cycles_estimate) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -2987,8 +2985,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_cycles_short_count",
    "name": "Short cycle counter",
    "default_entity_id": "sensor.picoheat_b4_cycles_short_count",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/cycles",
-   "value_template": "{{ value_json['short_count'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/cycles",
+   "value_template": "{{ (value_json.short_count) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3002,8 +3000,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_cycles_long_raw",
    "name": "Long cycle counter",
    "default_entity_id": "sensor.picoheat_b4_cycles_long_raw",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/cycles",
-   "value_template": "{{ value_json['long_raw'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/cycles",
+   "value_template": "{{ (value_json.long_raw) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3017,8 +3015,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r96",
    "name": "B4 R96 · Memory and DCO",
    "default_entity_id": "sensor.picoheat_b4_r96",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/info",
-   "value_template": "{{ value_json['r96'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/info",
+   "value_template": "{{ (value_json.words[0]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3032,8 +3030,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r97",
    "name": "B4 R97 · Memory and DCO",
    "default_entity_id": "sensor.picoheat_b4_r97",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/info",
-   "value_template": "{{ value_json['r97'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/info",
+   "value_template": "{{ (value_json.words[1]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3047,8 +3045,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r98",
    "name": "B4 R98 · Memory and DCO",
    "default_entity_id": "sensor.picoheat_b4_r98",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/info",
-   "value_template": "{{ value_json['r98'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/info",
+   "value_template": "{{ (value_json.words[2]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3062,8 +3060,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r99",
    "name": "B4 R99 · Memory and DCO",
    "default_entity_id": "sensor.picoheat_b4_r99",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/info",
-   "value_template": "{{ value_json['r99'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/info",
+   "value_template": "{{ (value_json.words[3]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3077,8 +3075,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r100",
    "name": "B4 R100 · Memory and DCO",
    "default_entity_id": "sensor.picoheat_b4_r100",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/info",
-   "value_template": "{{ value_json['r100'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/info",
+   "value_template": "{{ (value_json.words[4]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3092,8 +3090,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r101",
    "name": "B4 R101 · Memory and DCO",
    "default_entity_id": "sensor.picoheat_b4_r101",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/info",
-   "value_template": "{{ value_json['r101'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/info",
+   "value_template": "{{ (value_json.words[5]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3107,8 +3105,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r102",
    "name": "B4 R102 · Memory and DCO",
    "default_entity_id": "sensor.picoheat_b4_r102",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/info",
-   "value_template": "{{ value_json['r102'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/info",
+   "value_template": "{{ (value_json.words[6]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3122,8 +3120,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r103",
    "name": "B4 R103 · Memory and DCO",
    "default_entity_id": "sensor.picoheat_b4_r103",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/info",
-   "value_template": "{{ value_json['r103'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/info",
+   "value_template": "{{ (value_json.words[7]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3137,8 +3135,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r104",
    "name": "B4 R104 · Memory and DCO",
    "default_entity_id": "sensor.picoheat_b4_r104",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/info",
-   "value_template": "{{ value_json['r104'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/info",
+   "value_template": "{{ (value_json.words[8]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3152,8 +3150,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r105",
    "name": "B4 R105 · Memory and DCO",
    "default_entity_id": "sensor.picoheat_b4_r105",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/info",
-   "value_template": "{{ value_json['r105'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/info",
+   "value_template": "{{ (value_json.words[9]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3167,8 +3165,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r106",
    "name": "B4 R106 · Memory and DCO",
    "default_entity_id": "sensor.picoheat_b4_r106",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/info",
-   "value_template": "{{ value_json['r106'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/info",
+   "value_template": "{{ (value_json.words[10]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3182,8 +3180,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r107",
    "name": "B4 R107 · Memory and DCO",
    "default_entity_id": "sensor.picoheat_b4_r107",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/info",
-   "value_template": "{{ value_json['r107'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/info",
+   "value_template": "{{ (value_json.words[11]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3197,8 +3195,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r108",
    "name": "B4 R108 · Memory and DCO",
    "default_entity_id": "sensor.picoheat_b4_r108",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/info",
-   "value_template": "{{ value_json['r108'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/info",
+   "value_template": "{{ (value_json.words[12]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3212,8 +3210,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r109",
    "name": "B4 R109 · Memory and DCO",
    "default_entity_id": "sensor.picoheat_b4_r109",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/info",
-   "value_template": "{{ value_json['r109'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/info",
+   "value_template": "{{ (value_json.words[13]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3227,8 +3225,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r110",
    "name": "B4 R110 · Memory and DCO",
    "default_entity_id": "sensor.picoheat_b4_r110",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/info",
-   "value_template": "{{ value_json['r110'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/info",
+   "value_template": "{{ (value_json.words[14]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3242,8 +3240,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r111",
    "name": "B4 R111 · Memory and DCO",
    "default_entity_id": "sensor.picoheat_b4_r111",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/info",
-   "value_template": "{{ value_json['r111'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/info",
+   "value_template": "{{ (value_json.words[15]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3257,8 +3255,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r112",
    "name": "B4 R112 · Memory and DCO",
    "default_entity_id": "sensor.picoheat_b4_r112",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/info",
-   "value_template": "{{ value_json['r112'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/info",
+   "value_template": "{{ (value_json.words[16]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3272,8 +3270,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r113",
    "name": "B4 R113 · Memory and DCO",
    "default_entity_id": "sensor.picoheat_b4_r113",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/info",
-   "value_template": "{{ value_json['r113'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/info",
+   "value_template": "{{ (value_json.words[17]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3287,8 +3285,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r114",
    "name": "B4 R114 · Memory and DCO",
    "default_entity_id": "sensor.picoheat_b4_r114",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/info",
-   "value_template": "{{ value_json['r114'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/info",
+   "value_template": "{{ (value_json.words[18]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3302,8 +3300,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r115",
    "name": "B4 R115 · Memory and DCO",
    "default_entity_id": "sensor.picoheat_b4_r115",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/info",
-   "value_template": "{{ value_json['r115'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/info",
+   "value_template": "{{ (value_json.words[19]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3317,8 +3315,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r116",
    "name": "B4 R116 · Memory and DCO",
    "default_entity_id": "sensor.picoheat_b4_r116",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/info",
-   "value_template": "{{ value_json['r116'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/info",
+   "value_template": "{{ (value_json.words[20]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3332,8 +3330,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r117",
    "name": "B4 R117 · Memory and DCO",
    "default_entity_id": "sensor.picoheat_b4_r117",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/info",
-   "value_template": "{{ value_json['r117'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/info",
+   "value_template": "{{ (value_json.words[21]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3347,8 +3345,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r118",
    "name": "B4 R118 · Memory and DCO",
    "default_entity_id": "sensor.picoheat_b4_r118",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/info",
-   "value_template": "{{ value_json['r118'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/info",
+   "value_template": "{{ (value_json.words[22]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3362,8 +3360,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r119",
    "name": "B4 R119 · Memory and DCO",
    "default_entity_id": "sensor.picoheat_b4_r119",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/info",
-   "value_template": "{{ value_json['r119'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/info",
+   "value_template": "{{ (value_json.words[23]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3377,8 +3375,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r120",
    "name": "B4 R120 · Memory and DCO",
    "default_entity_id": "sensor.picoheat_b4_r120",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/info",
-   "value_template": "{{ value_json['r120'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/info",
+   "value_template": "{{ (value_json.words[24]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3392,8 +3390,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r121",
    "name": "B4 R121 · Memory and DCO",
    "default_entity_id": "sensor.picoheat_b4_r121",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/info",
-   "value_template": "{{ value_json['r121'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/info",
+   "value_template": "{{ (value_json.words[25]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3407,8 +3405,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r122",
    "name": "B4 R122 · Memory and DCO",
    "default_entity_id": "sensor.picoheat_b4_r122",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/info",
-   "value_template": "{{ value_json['r122'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/info",
+   "value_template": "{{ (value_json.words[26]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3422,8 +3420,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r123",
    "name": "B4 R123 · Memory and DCO",
    "default_entity_id": "sensor.picoheat_b4_r123",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/info",
-   "value_template": "{{ value_json['r123'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/info",
+   "value_template": "{{ (value_json.words[27]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3437,8 +3435,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r124",
    "name": "B4 R124 · Memory and DCO",
    "default_entity_id": "sensor.picoheat_b4_r124",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/info",
-   "value_template": "{{ value_json['r124'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/info",
+   "value_template": "{{ (value_json.words[28]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3452,8 +3450,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r125",
    "name": "B4 R125 · Memory and DCO",
    "default_entity_id": "sensor.picoheat_b4_r125",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/info",
-   "value_template": "{{ value_json['r125'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/info",
+   "value_template": "{{ (value_json.words[29]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3467,8 +3465,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r126",
    "name": "B4 R126 · Memory and DCO",
    "default_entity_id": "sensor.picoheat_b4_r126",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/info",
-   "value_template": "{{ value_json['r126'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/info",
+   "value_template": "{{ (value_json.words[30]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3482,8 +3480,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_r127",
    "name": "B4 R127 · Memory and DCO",
    "default_entity_id": "sensor.picoheat_b4_r127",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/info",
-   "value_template": "{{ value_json['r127'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/info",
+   "value_template": "{{ (value_json.words[31]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3497,8 +3495,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_info_dco_16",
    "name": "dco 16",
    "default_entity_id": "sensor.picoheat_b4_info_dco_16",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/info",
-   "value_template": "{{ value_json['dco_16'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/info",
+   "value_template": "{{ (value_json.dco_16) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3512,8 +3510,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_info_dco_12",
    "name": "dco 12",
    "default_entity_id": "sensor.picoheat_b4_info_dco_12",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/info",
-   "value_template": "{{ value_json['dco_12'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/info",
+   "value_template": "{{ (value_json.dco_12) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3527,8 +3525,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_info_dco_8",
    "name": "dco 8",
    "default_entity_id": "sensor.picoheat_b4_info_dco_8",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/info",
-   "value_template": "{{ value_json['dco_8'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/info",
+   "value_template": "{{ (value_json.dco_8) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3542,8 +3540,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b4_info_dco_1",
    "name": "dco 1",
    "default_entity_id": "sensor.picoheat_b4_info_dco_1",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/4/info",
-   "value_template": "{{ value_json['dco_1'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/4/info",
+   "value_template": "{{ (value_json.dco_1) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3557,8 +3555,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b5_r0",
    "name": "B5 R0 · Unknown words",
    "default_entity_id": "sensor.picoheat_b5_r0",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/5",
-   "value_template": "{{ value_json['r0'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/5",
+   "value_template": "{{ (value_json.words[0]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3572,8 +3570,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b5_r1",
    "name": "B5 R1 · Unknown words",
    "default_entity_id": "sensor.picoheat_b5_r1",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/5",
-   "value_template": "{{ value_json['r1'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/5",
+   "value_template": "{{ (value_json.words[1]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3587,8 +3585,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b5_r2",
    "name": "B5 R2 · Unknown words",
    "default_entity_id": "sensor.picoheat_b5_r2",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/5",
-   "value_template": "{{ value_json['r2'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/5",
+   "value_template": "{{ (value_json.words[2]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3602,8 +3600,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b5_r3",
    "name": "B5 R3 · Unknown words",
    "default_entity_id": "sensor.picoheat_b5_r3",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/5",
-   "value_template": "{{ value_json['r3'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/5",
+   "value_template": "{{ (value_json.words[3]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3617,8 +3615,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b5_r4",
    "name": "B5 R4 · Unknown words",
    "default_entity_id": "sensor.picoheat_b5_r4",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/5",
-   "value_template": "{{ value_json['r4'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/5",
+   "value_template": "{{ (value_json.words[4]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3632,8 +3630,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b5_r5",
    "name": "B5 R5 · Unknown words",
    "default_entity_id": "sensor.picoheat_b5_r5",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/5",
-   "value_template": "{{ value_json['r5'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/5",
+   "value_template": "{{ (value_json.words[5]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3647,8 +3645,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b6_r0",
    "name": "B6 R0 · Fault data",
    "default_entity_id": "sensor.picoheat_b6_r0",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/6",
-   "value_template": "{{ value_json['r0'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/6",
+   "value_template": "{{ (value_json.words[0]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3662,8 +3660,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b6_r1",
    "name": "B6 R1 · Fault data",
    "default_entity_id": "sensor.picoheat_b6_r1",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/6",
-   "value_template": "{{ value_json['r1'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/6",
+   "value_template": "{{ (value_json.words[1]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3677,8 +3675,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b6_r2",
    "name": "B6 R2 · Fault data",
    "default_entity_id": "sensor.picoheat_b6_r2",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/6",
-   "value_template": "{{ value_json['r2'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/6",
+   "value_template": "{{ (value_json.words[2]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3692,8 +3690,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b6_r3",
    "name": "B6 R3 · Fault data",
    "default_entity_id": "sensor.picoheat_b6_r3",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/6",
-   "value_template": "{{ value_json['r3'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/6",
+   "value_template": "{{ (value_json.words[3]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3707,8 +3705,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b6_r4",
    "name": "B6 R4 · Fault data",
    "default_entity_id": "sensor.picoheat_b6_r4",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/6",
-   "value_template": "{{ value_json['r4'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/6",
+   "value_template": "{{ (value_json.words[4]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3722,8 +3720,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b6_r5",
    "name": "B6 R5 · Fault data",
    "default_entity_id": "sensor.picoheat_b6_r5",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/6",
-   "value_template": "{{ value_json['r5'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/6",
+   "value_template": "{{ (value_json.words[5]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3737,8 +3735,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b6_r6",
    "name": "B6 R6 · Fault data",
    "default_entity_id": "sensor.picoheat_b6_r6",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/6",
-   "value_template": "{{ value_json['r6'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/6",
+   "value_template": "{{ (value_json.words[6]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3752,8 +3750,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b6_r7",
    "name": "B6 R7 · Fault data",
    "default_entity_id": "sensor.picoheat_b6_r7",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/6",
-   "value_template": "{{ value_json['r7'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/6",
+   "value_template": "{{ (value_json.words[7]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3767,8 +3765,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b6_r8",
    "name": "B6 R8 · Fault data",
    "default_entity_id": "sensor.picoheat_b6_r8",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/6",
-   "value_template": "{{ value_json['r8'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/6",
+   "value_template": "{{ (value_json.words[8]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3782,8 +3780,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b6_r9",
    "name": "B6 R9 · Fault data",
    "default_entity_id": "sensor.picoheat_b6_r9",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/6",
-   "value_template": "{{ value_json['r9'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/6",
+   "value_template": "{{ (value_json.words[9]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3797,8 +3795,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b6_r10",
    "name": "B6 R10 · Fault data",
    "default_entity_id": "sensor.picoheat_b6_r10",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/6",
-   "value_template": "{{ value_json['r10'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/6",
+   "value_template": "{{ (value_json.words[10]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3812,8 +3810,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b6_r11",
    "name": "B6 R11 · Fault data",
    "default_entity_id": "sensor.picoheat_b6_r11",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/6",
-   "value_template": "{{ value_json['r11'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/6",
+   "value_template": "{{ (value_json.words[11]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3827,8 +3825,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b6_r12",
    "name": "B6 R12 · Fault data",
    "default_entity_id": "sensor.picoheat_b6_r12",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/6",
-   "value_template": "{{ value_json['r12'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/6",
+   "value_template": "{{ (value_json.words[12]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3842,8 +3840,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b6_r13",
    "name": "B6 R13 · Fault data",
    "default_entity_id": "sensor.picoheat_b6_r13",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/6",
-   "value_template": "{{ value_json['r13'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/6",
+   "value_template": "{{ (value_json.words[13]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3857,8 +3855,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b6_r14",
    "name": "B6 R14 · Fault data",
    "default_entity_id": "sensor.picoheat_b6_r14",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/6",
-   "value_template": "{{ value_json['r14'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/6",
+   "value_template": "{{ (value_json.words[14]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3872,8 +3870,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b6_r15",
    "name": "B6 R15 · Fault data",
    "default_entity_id": "sensor.picoheat_b6_r15",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/6",
-   "value_template": "{{ value_json['r15'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/6",
+   "value_template": "{{ (value_json.words[15]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3887,8 +3885,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b6_r16",
    "name": "B6 R16 · Fault data",
    "default_entity_id": "sensor.picoheat_b6_r16",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/6",
-   "value_template": "{{ value_json['r16'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/6",
+   "value_template": "{{ (value_json.words[16]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3902,8 +3900,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b6_r17",
    "name": "B6 R17 · Fault data",
    "default_entity_id": "sensor.picoheat_b6_r17",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/6",
-   "value_template": "{{ value_json['r17'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/6",
+   "value_template": "{{ (value_json.words[17]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3917,8 +3915,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b6_r18",
    "name": "B6 R18 · Fault data",
    "default_entity_id": "sensor.picoheat_b6_r18",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/6",
-   "value_template": "{{ value_json['r18'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/6",
+   "value_template": "{{ (value_json.words[18]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3932,8 +3930,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b6_r19",
    "name": "B6 R19 · Fault data",
    "default_entity_id": "sensor.picoheat_b6_r19",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/6",
-   "value_template": "{{ value_json['r19'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/6",
+   "value_template": "{{ (value_json.words[19]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3947,8 +3945,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b6_r20",
    "name": "B6 R20 · Fault data",
    "default_entity_id": "sensor.picoheat_b6_r20",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/6",
-   "value_template": "{{ value_json['r20'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/6",
+   "value_template": "{{ (value_json.words[20]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3962,8 +3960,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b7_r0",
    "name": "B7 R0 · Fault masks",
    "default_entity_id": "sensor.picoheat_b7_r0",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/7",
-   "value_template": "{{ value_json['r0'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/7",
+   "value_template": "{{ (value_json.words[0]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3977,8 +3975,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b7_r1",
    "name": "B7 R1 · Fault masks",
    "default_entity_id": "sensor.picoheat_b7_r1",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/7",
-   "value_template": "{{ value_json['r1'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/7",
+   "value_template": "{{ (value_json.words[1]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -3992,8 +3990,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b7_r2",
    "name": "B7 R2 · Fault masks",
    "default_entity_id": "sensor.picoheat_b7_r2",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/7",
-   "value_template": "{{ value_json['r2'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/7",
+   "value_template": "{{ (value_json.words[2]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -4007,8 +4005,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b7_r3",
    "name": "B7 R3 · Fault masks",
    "default_entity_id": "sensor.picoheat_b7_r3",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/7",
-   "value_template": "{{ value_json['r3'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/7",
+   "value_template": "{{ (value_json.words[3]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -4022,8 +4020,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b7_r4",
    "name": "B7 R4 · Fault masks",
    "default_entity_id": "sensor.picoheat_b7_r4",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/7",
-   "value_template": "{{ value_json['r4'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/7",
+   "value_template": "{{ (value_json.words[4]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -4037,8 +4035,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b7_r5",
    "name": "B7 R5 · Fault masks",
    "default_entity_id": "sensor.picoheat_b7_r5",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/7",
-   "value_template": "{{ value_json['r5'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/7",
+   "value_template": "{{ (value_json.words[5]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -4052,8 +4050,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b7_r6",
    "name": "B7 R6 · Fault masks",
    "default_entity_id": "sensor.picoheat_b7_r6",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/7",
-   "value_template": "{{ value_json['r6'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/7",
+   "value_template": "{{ (value_json.words[6]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -4067,8 +4065,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b7_r7",
    "name": "B7 R7 · Fault masks",
    "default_entity_id": "sensor.picoheat_b7_r7",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/7",
-   "value_template": "{{ value_json['r7'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/7",
+   "value_template": "{{ (value_json.words[7]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -4082,8 +4080,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b7_r8",
    "name": "B7 R8 · Fault masks",
    "default_entity_id": "sensor.picoheat_b7_r8",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/7",
-   "value_template": "{{ value_json['r8'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/7",
+   "value_template": "{{ (value_json.words[8]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -4097,8 +4095,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b7_r9",
    "name": "B7 R9 · Fault masks",
    "default_entity_id": "sensor.picoheat_b7_r9",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/7",
-   "value_template": "{{ value_json['r9'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/7",
+   "value_template": "{{ (value_json.words[9]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -4112,8 +4110,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b7_r10",
    "name": "B7 R10 · Fault masks",
    "default_entity_id": "sensor.picoheat_b7_r10",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/7",
-   "value_template": "{{ value_json['r10'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/7",
+   "value_template": "{{ (value_json.words[10]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -4127,8 +4125,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b7_r11",
    "name": "B7 R11 · Fault masks",
    "default_entity_id": "sensor.picoheat_b7_r11",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/7",
-   "value_template": "{{ value_json['r11'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/7",
+   "value_template": "{{ (value_json.words[11]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -4142,8 +4140,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b7_r12",
    "name": "B7 R12 · Fault masks",
    "default_entity_id": "sensor.picoheat_b7_r12",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/7",
-   "value_template": "{{ value_json['r12'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/7",
+   "value_template": "{{ (value_json.words[12]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -4157,8 +4155,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b7_r13",
    "name": "B7 R13 · Fault masks",
    "default_entity_id": "sensor.picoheat_b7_r13",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/7",
-   "value_template": "{{ value_json['r13'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/7",
+   "value_template": "{{ (value_json.words[13]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -4172,8 +4170,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b7_r14",
    "name": "B7 R14 · Fault masks",
    "default_entity_id": "sensor.picoheat_b7_r14",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/7",
-   "value_template": "{{ value_json['r14'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/7",
+   "value_template": "{{ (value_json.words[14]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -4187,8 +4185,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b7_r15",
    "name": "B7 R15 · Fault masks",
    "default_entity_id": "sensor.picoheat_b7_r15",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/7",
-   "value_template": "{{ value_json['r15'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/7",
+   "value_template": "{{ (value_json.words[15]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -4202,8 +4200,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b7_r16",
    "name": "B7 R16 · Fault masks",
    "default_entity_id": "sensor.picoheat_b7_r16",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/7",
-   "value_template": "{{ value_json['r16'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/7",
+   "value_template": "{{ (value_json.words[16]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -4217,8 +4215,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b7_r17",
    "name": "B7 R17 · Fault masks",
    "default_entity_id": "sensor.picoheat_b7_r17",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/7",
-   "value_template": "{{ value_json['r17'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/7",
+   "value_template": "{{ (value_json.words[17]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -4232,8 +4230,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b7_r18",
    "name": "B7 R18 · Fault masks",
    "default_entity_id": "sensor.picoheat_b7_r18",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/7",
-   "value_template": "{{ value_json['r18'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/7",
+   "value_template": "{{ (value_json.words[18]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -4247,8 +4245,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b7_r19",
    "name": "B7 R19 · Fault masks",
    "default_entity_id": "sensor.picoheat_b7_r19",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/7",
-   "value_template": "{{ value_json['r19'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/7",
+   "value_template": "{{ (value_json.words[19]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -4262,8 +4260,8 @@
    "unique_id": "ph_0123456789ABCDEF_com_b7_r20",
    "name": "B7 R20 · Fault masks",
    "default_entity_id": "sensor.picoheat_b7_r20",
-   "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/bank/7",
-   "value_template": "{{ value_json['r20'] }}",
+   "state_topic": "picoheat/ph_0123456789ABCDEF_com/bank/7",
+   "value_template": "{{ (value_json.words[20]) if value_json.ok else none }}",
    "expire_after": 130,
    "entity_category": "diagnostic",
    "availability": [
@@ -4280,12 +4278,7 @@
    "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/status",
    "value_template": "{{ value_json['auto'] }}",
    "expire_after": 35,
-   "entity_category": "diagnostic",
-   "availability": [
-    {
-     "topic": "picoheat/ph_0123456789ABCDEF_com/ha/availability"
-    }
-   ]
+   "entity_category": "diagnostic"
   },
   "ph_0123456789ABCDEF_com_boot_auto": {
    "platform": "binary_sensor",
@@ -4295,12 +4288,7 @@
    "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/status",
    "value_template": "{{ value_json['boot_auto'] }}",
    "expire_after": 35,
-   "entity_category": "diagnostic",
-   "availability": [
-    {
-     "topic": "picoheat/ph_0123456789ABCDEF_com/ha/availability"
-    }
-   ]
+   "entity_category": "diagnostic"
   },
   "ph_0123456789ABCDEF_com_queued": {
    "platform": "sensor",
@@ -4310,12 +4298,7 @@
    "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/status",
    "value_template": "{{ value_json['queued'] }}",
    "expire_after": 35,
-   "entity_category": "diagnostic",
-   "availability": [
-    {
-     "topic": "picoheat/ph_0123456789ABCDEF_com/ha/availability"
-    }
-   ]
+   "entity_category": "diagnostic"
   },
   "ph_0123456789ABCDEF_com_dropped": {
    "platform": "sensor",
@@ -4325,12 +4308,7 @@
    "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/status",
    "value_template": "{{ value_json['dropped'] }}",
    "expire_after": 35,
-   "entity_category": "diagnostic",
-   "availability": [
-    {
-     "topic": "picoheat/ph_0123456789ABCDEF_com/ha/availability"
-    }
-   ]
+   "entity_category": "diagnostic"
   },
   "ph_0123456789ABCDEF_com_mode": {
    "platform": "sensor",
@@ -4340,12 +4318,7 @@
    "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/status",
    "value_template": "{{ value_json['mode'] }}",
    "expire_after": 35,
-   "entity_category": "diagnostic",
-   "availability": [
-    {
-     "topic": "picoheat/ph_0123456789ABCDEF_com/ha/availability"
-    }
-   ]
+   "entity_category": "diagnostic"
   },
   "ph_0123456789ABCDEF_com_rx": {
    "platform": "sensor",
@@ -4355,12 +4328,7 @@
    "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/status",
    "value_template": "{{ value_json['rx'] }}",
    "expire_after": 35,
-   "entity_category": "diagnostic",
-   "availability": [
-    {
-     "topic": "picoheat/ph_0123456789ABCDEF_com/ha/availability"
-    }
-   ]
+   "entity_category": "diagnostic"
   },
   "ph_0123456789ABCDEF_com_first_us": {
    "platform": "sensor",
@@ -4371,12 +4339,7 @@
    "value_template": "{{ value_json['first_us'] }}",
    "expire_after": 35,
    "entity_category": "diagnostic",
-   "unit_of_measurement": "µs",
-   "availability": [
-    {
-     "topic": "picoheat/ph_0123456789ABCDEF_com/ha/availability"
-    }
-   ]
+   "unit_of_measurement": "µs"
   },
   "ph_0123456789ABCDEF_com_window_us": {
    "platform": "sensor",
@@ -4387,12 +4350,7 @@
    "value_template": "{{ value_json['window_us'] }}",
    "expire_after": 35,
    "entity_category": "diagnostic",
-   "unit_of_measurement": "µs",
-   "availability": [
-    {
-     "topic": "picoheat/ph_0123456789ABCDEF_com/ha/availability"
-    }
-   ]
+   "unit_of_measurement": "µs"
   },
   "ph_0123456789ABCDEF_com_bytes": {
    "platform": "sensor",
@@ -4402,12 +4360,7 @@
    "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/status",
    "value_template": "{{ value_json['bytes'] }}",
    "expire_after": 35,
-   "entity_category": "diagnostic",
-   "availability": [
-    {
-     "topic": "picoheat/ph_0123456789ABCDEF_com/ha/availability"
-    }
-   ]
+   "entity_category": "diagnostic"
   },
   "ph_0123456789ABCDEF_com_sb_result": {
    "platform": "sensor",
@@ -4416,12 +4369,7 @@
    "default_entity_id": "sensor.picoheat_sb_result",
    "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/status",
    "value_template": "{{ value_json['sb_result'] }}",
-   "expire_after": 35,
-   "availability": [
-    {
-     "topic": "picoheat/ph_0123456789ABCDEF_com/ha/availability"
-    }
-   ]
+   "expire_after": 35
   },
   "ph_0123456789ABCDEF_com_sb_owned": {
    "platform": "sensor",
@@ -4432,12 +4380,7 @@
    "value_template": "{{ value_json['sb_owned'] }}",
    "expire_after": 35,
    "unit_of_measurement": "°F",
-   "device_class": "temperature",
-   "availability": [
-    {
-     "topic": "picoheat/ph_0123456789ABCDEF_com/ha/availability"
-    }
-   ]
+   "device_class": "temperature"
   },
   "ph_0123456789ABCDEF_com_sb_readback": {
    "platform": "sensor",
@@ -4448,12 +4391,7 @@
    "value_template": "{{ value_json['sb_readback'] }}",
    "expire_after": 35,
    "unit_of_measurement": "°F",
-   "device_class": "temperature",
-   "availability": [
-    {
-     "topic": "picoheat/ph_0123456789ABCDEF_com/ha/availability"
-    }
-   ]
+   "device_class": "temperature"
   },
   "ph_0123456789ABCDEF_com_sb_request": {
    "platform": "sensor",
@@ -4462,12 +4400,7 @@
    "default_entity_id": "sensor.picoheat_sb_request",
    "state_topic": "picoheat/ph_0123456789ABCDEF_com/ha/status",
    "value_template": "{{ value_json['sb_request'] }}",
-   "expire_after": 35,
-   "availability": [
-    {
-     "topic": "picoheat/ph_0123456789ABCDEF_com/ha/availability"
-    }
-   ]
+   "expire_after": 35
   },
   "ph_0123456789ABCDEF_com_setback": {
    "platform": "number",

@@ -2,8 +2,8 @@
 #include "../HeaterMonitor/LocalPoll.h"
 static unsigned delivered=0;
 static int flags=-1;
-static void cb(const char *topic,const uint8_t *body,unsigned n,int header){
-    assert(!strcmp(topic,"demo"));
+static void cb(void *context,const char *topic,const uint8_t *body,unsigned n,int header){
+    assert(context==&delivered && !strcmp(topic,"demo"));
     assert((n==2&&!memcmp(body,"OK",2)) || (n==150&&body[149]=='z'));
     flags=header;
     ++delivered;
@@ -38,7 +38,7 @@ static int loopback(){
 #endif
     uint8_t input[2432];
     Broker<Pipe> client{input};
-    assert(client.connect(0,1883,"full-core","fixture","fictional","demo/avail",cb));
+    assert(client.connect(0,1883,"full-core","fixture","fictional","demo/avail",cb,&delivered));
     const auto id=client.subscribe("demo");
     assert(id);
     for(int i=0;i<8 && !client.suback;i++)assert(client.loop());
@@ -58,7 +58,7 @@ int main(int argc,char **argv){
     TestBroker client{input};
     auto &socket=client.tcp;
     auto startSession=[&](){
-        assert(client.connect(0,1883,"local","user","pwd","demo/avail",cb));
+        assert(client.connect(0,1883,"local","user","pwd","demo/avail",cb,&delivered));
         assert(socket.wire[0]==0x10 && uint8_t(socket.wire[9])==0xee);
         assert(socket.wire.find("offline")!=std::string::npos);
         socket.wire.clear();

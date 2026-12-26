@@ -2,6 +2,7 @@
 #include "Banks.h"
 #include "Setback.h"
 namespace direct {
+inline constexpr uint16_t mqttPort=1883;
 // Separate record. Do not leak the laptop MQTT login to the HA broker, or
 // overwrite that login on upgrade. The previous Wi-Fi credentials stay at 0.
 struct Profile {

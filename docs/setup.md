@@ -29,6 +29,8 @@ The output is `build/firmware/HeaterMonitor.ino.uf2`. The generated PIO and Disc
 > [!IMPORTANT]
 > Select **4 MiB Flash / 3 MiB FS**. The journal occupies `0x0FE000` through `0x3FDFFF` inclusive. EEPROM starts at `0x3FE000`. Keep LittleFS images and OTA updates out of the journal area. The firmware disables journal writes if the layout does not match.
 
+If a legacy Windows bridge publishes PicoHeat Discovery, stop it before connecting the Pico directly to the same broker. Both publishers use the same device ID and can overwrite each other's configuration.
+
 ## Temporary read-only polling
 
 USB command `START COM READ ONLY` starts polling without changing the stored boot preference. After `STARTED`, both HA and signed MQTT Setback changes and clears are blocked until reboot. The restriction survives Pause, Resume and MQTT reconnects. It does not persist across a reboot. It applies to controller writes only. Polling, local logging and network reporting continue.
@@ -44,7 +46,7 @@ Home Assistant receives updated control topics and templates through MQTT Discov
 
 ## Set up a new Pico
 
-The setup utility expects firmware **1.14.7** with `broker=unset`, `broker_saved=0`, `auto=0` and `boot_auto=0`. The MQTT step also requires `wifi_saved=1`. Skip this utility for routine upgrades. The first step replaces Wi-Fi credentials. The second replaces the pairing key and broker profile. Each step requires confirmation. Back up any existing pairing key before reconfiguring an older device.
+The setup utility expects firmware **1.14.7** with `build=coremqtt-dev`, `read_only=0`, `broker=unset`, `broker_saved=0`, `auto=0` and `boot_auto=0`. The MQTT step also requires `wifi_saved=1`. Skip this utility for routine upgrades. The first step replaces Wi-Fi credentials. The second replaces the pairing key and broker profile. Each step requires confirmation. Back up any existing pairing key before reconfiguring an older device.
 
 1. Flash the UF2 with the bench interface disconnected. Send `PICOHEAT?` over the USB serial terminal. Copy the chip ID from the second field of the response. Close the terminal to release the port.
 2. Use Python 3.11 and pyserial. Substitute your serial port and chip ID in both commands.
@@ -54,7 +56,7 @@ The setup utility expects firmware **1.14.7** with `broker=unset`, `broker_saved
    python tools/setup_usb.py wifi --port COM4 --chip 0123456789ABCDEF
    ```
 
-3. The Pico reboots after `SAVED`. Check the port name again and configure MQTT.
+3. Stop any legacy PicoHeat bridge before this step. The Pico reboots after `SAVED`. Check the port name again and configure MQTT.
 
    ```sh
    python tools/setup_usb.py mqtt --port COM4 --chip 0123456789ABCDEF
@@ -62,6 +64,9 @@ The setup utility expects firmware **1.14.7** with `broker=unset`, `broker_saved
 
 4. Enter the broker IPv4 address, username and password. MQTT credentials must use printable ASCII without spaces. The username limit is 64 characters and the password limit is 96. For Home Assistant alone, leave the new pairing key blank to generate a random key. The utility keeps no copy on the host. For a custom client that signs commands, generate a separate 32-byte random secret, store it in a secret manager and enter it as 64 hexadecimal digits. The setup tool accepts mixed case and sends lowercase digits to the Pico.
 5. After `HA SAVED`, wait for the reboot. Send `INFO` and `HISTORY?`. Look for `status=MQ` for MQTT and `active=true` for the journal. Polling remains paused until you start it.
+6. Power down the Pico. Connect only the detached spare board using the verified bench wiring. Keep the heater, valve, thermopile and external supply disconnected. Reconnect USB.
+7. Choose `START COM READ ONLY` for temporary monitoring or `LOCAL AUTO 10` for automatic polling at startup. Check `auto=1` in `INFO`. Both commands require a valid Wi-Fi and MQTT profile. `PROFILE REQUIRED` means configuration is incomplete. If you started read-only, `LOCAL AUTO 10` saves the polling preference but leaves the write restriction active until reboot.
+8. Follow the [Home Assistant checks](mqtt.md#check-availability-without-changing-the-temperature). In read-only mode both controls should stay unavailable.
 
 The USB utility has been tested with a simulator. If a Wi-Fi, broker or pairing write fails verification, the LCD requests a reboot and `PICOHEAT?` reports `RECOVERY`. The Pico blocks additional settings writes, including the polling preference, and suspends network service. USB history export, `STOP` and `REBOOT LOCAL` remain available. In recovery, `STOP` cannot persist a pause. Keep the bench interface disconnected, reboot and check `INFO` before retrying. A profile may already be valid in flash even if verification of the shared sector failed. Keep credentials out of serial logs.
 

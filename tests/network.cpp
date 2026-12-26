@@ -12,7 +12,11 @@ struct Chip {
     void resumeOtherCore(){}
 } rp2040;
 struct Console {
-    void printf(const char*,...){}
+    template<class... Args> void printf(const char *fmt,Args... args){
+        char buf[512];
+        snprintf(buf,sizeof(buf),fmt,args...);
+        line=buf;
+    }
     std::string line;
     void println(const char *msg){line=msg;}
     void begin(int){}
@@ -22,7 +26,7 @@ struct Console {
 } Serial;
 uint64_t time_us_64(){return uint64_t(tick)*1000;}
 static long utc=0;
-static int simulatedTime(timeval *tv,void*){tv->tv_sec=utc;return 0;}
+static int simulatedTime(timeval *tv,void*){tv->tv_sec=utc;return utc<0?-1:0;}
 #define gettimeofday simulatedTime
 #include "../HeaterMonitor/HeaterMonitor.ino"
 #undef gettimeofday
@@ -33,6 +37,10 @@ static void timeSync(){
     assert(WiFi.calls==1 && !NTP.server);
     a.sync(60000);assert(NTP.server==2 && !a.utcMs());
     a.sync(120000);assert(NTP.server==3);
+    utc=-1;a.tick();assert(!a.log.timeBase());
+    utc=1800000000;a.tick();
+    auto base=a.log.timeBase();assert(base==utc-a.seconds());
+    utc=-1;a.tick();assert(a.log.timeBase()==base);
     utc=1800000000;
     a.sync(200000);assert(WiFi.calls==3 && a.utcMs()==1800000000000ULL);
     utc=0;
@@ -42,12 +50,17 @@ static void timeSync(){
 }
 int main(){
     timeSync();
+    for(auto cmd:{"LOCAL AUTO 10","START COM READ ONLY"}){
+        usbCommand(cmd);
+        assert(Serial.line=="PROFILE REQUIRED" && !timer10.enabled && !timer10.saved && EEPROM.writes==0);
+    }
     cfg.magic=0x484d4302;cfg.port=1883;
     strcpy(cfg.ssid,"bench");cfg.check=cfg.checksum();
     direct::Profile profile{};
     assert(profile.fill("192.0.2.10 example fixture"));
     EEPROM.put(direct::Profile::slot,profile);
     net.begin(cfg);
+    assert(cfg.ok() && !strcmp(net.brokerHost(),profile.host));
     auto run=[&](){net.tick(cfg,stats,current,false,reader.locked,timer10);};
     run();run();
     assert(WiFiClient::primary);
@@ -67,16 +80,72 @@ int main(){
     assert(tcp.up && net.attempts==1 && !strcmp(net.stage,"ready"));
     puts("PASS Network defers silent Discovery CONNECT until main packet is complete");
 
-    assert(net.remote.provision("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"));
-    assert(net.remote.canSetback());
+    usbCommand("PAIR TEST 000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f");
+    assert(Serial.line=="PAIRED" && !tcp.up && net.remote.canSetback());
+    tick+=15000;run();
+    assert(tcp.up && net.attempts==2 && tcp.wire.find("/setback/cmd")!=std::string::npos);
+    auto count=[&](const char *part){
+        unsigned n=0;
+        for(auto p=tcp.wire.find(part);p!=std::string::npos;p=tcp.wire.find(part,p+1))++n;
+        return n;
+    };
+    assert(count("\"challenge\":\"\"")==1);
+    tcp.feed({0x90,3,0,7,0x80});run();run();
+    assert(count("/setback/status")==2 && count("\"challenge\":\"\"")==2);
+    net.offline();tick+=15000;run();
+    tcp.feed({0x90,3,0,7,0});run();run(); // A PINGRESP may precede SUBACK.
+    assert(count("/setback/status")==2 && count("\"challenge\":\"\"")==1);
+    puts("PASS USB pairing renews the session and waits for signed Setback SUBACK");
+
     net.remote.setback.pending=1290;
     usbCommand("START COM READ ONLY");
     assert(Serial.line=="STARTED" && timer10.enabled && !timer10.saved);
     assert(!net.remote.setback.pending && !net.remote.canSetback());
-    usbCommand("STOP");
+    usbCommand("INFO");
+    assert(Serial.line.find("build=coremqtt-dev read_only=1")!=std::string::npos);
+    overrideF=32767;
+    loop();
+    assert(count("\"mode\":\"read_only\",\"read_only\":true")==2);
+    auto nextScan=[](){
+        tick=timer10.last+10000;
+        loop();
+        assert(stats.valid && pinsReleased() && !writes);
+    };
+    for(int i=1;i<=3;i++){
+        tick=timer10.last+5000;
+        loop();
+        assert(count("/state{")==i);
+        if(i<3)nextScan();
+    }
+    assert(heat::banks.values(heat::Product) && heat::banks.values(heat::Settings));
+    assert(q[2]==4 && q[3]==72 && !heat::banks.values(heat::Cycles));
+    net.offline();
+    nextScan();
+    assert(net.attempts==4 && count("/state{")==1 && !net.remote.canSetback());
+    assert(q[2]==4 && q[3]==80);
+    usbCommand("STOP");loop();
+    assert(!heat::banks.values(heat::Product) && !heat::banks.values(heat::Settings));
+    assert(count("\"mode\":\"paused\",\"read_only\":true")==2);
+    tick+=3600000;
     usbCommand("LOCAL AUTO 10");
     assert(timer10.enabled && timer10.saved && !net.remote.canSetback());
     loop();
-    assert(stats.valid && frames && !writes);
-    puts("PASS USB read-only cancels pending control and permits polling across STOP and Resume");
+    assert(heat::banks.values(heat::Product) && !heat::banks.values(heat::Settings));
+    nextScan();assert(heat::banks.values(heat::Settings));
+    nextScan();assert(q[2]==4 && q[3]==72 && !heat::banks.values(heat::Cycles));
+    puts("PASS one state per poll, matching USB and MQTT modes, fresh banks after Pause");
+
+    // Isolate the network from the scheduler so reconnect cannot trigger a new poll.
+    nextScan(); // Allow the reconnect throttle to expire after the simulated hour offline.
+    timer10.set(false,tick);
+    WiFiClient::acknowledgeDiscovery=true;
+    net.offline();run();
+    assert(tcp.up && count("/state{")==1);
+    tick+=5000;
+    for(int i=0;i<130;i++)run();
+    assert(count("\"discovery\":\"confirmed\"")==1 && count("/state{")==1);
+    net.offline();tick+=15000;run();
+    assert(tcp.up && stats.valid && !heat::LocalPoll::current(stats,tick));
+    assert(count("/state{")==0 && count("/ha/availabilityonline")==0);
+    puts("PASS reconnect sends a current sample once, Discovery and stale reconnect send none");
 }

@@ -2,7 +2,7 @@
 
 ## Generate MQTT Discovery
 
-[entities.json](../entities.json) uses the original bridge registry format and a placeholder device ID. [generate.py](../generate.py) defines the firmware version once and generates [Version.h](../HeaterMonitor/Version.h) and [Schema.h](../HeaterMonitor/Schema.h) for the firmware and Discovery topics. At runtime the firmware inserts the hardware ID and session-specific command topics.
+[entities.json](../entities.json) is the native MQTT device Discovery document with a placeholder device ID and two `SESSION_TOKEN` command paths. [generate.py](../generate.py) inserts the software version and generates [Version.h](../HeaterMonitor/Version.h) and [Schema.h](../HeaterMonitor/Schema.h) for the firmware and Discovery topics. At runtime the firmware inserts the hardware ID and session-specific command topics.
 
 ```sh
 python generate.py
@@ -25,7 +25,7 @@ The receive-path test uses the bundled coreMQTT sources in vendor/src. The full 
 
 | Test | Coverage |
 | --- | --- |
-| `network` | Real sketch with simulated hardware, USB read-only across Pause and Resume, main MQTT fragments during Discovery startup, DNS and SNTP recovery |
+| `network` | Real sketch with simulated hardware, USB pairing and signed command subscription, read-only mode and bank reset across Pause and Resume, single sample publication, Discovery and reconnect, DNS and SNTP recovery |
 | `mqtt_input` | Embedded coreMQTT 2.3.1 with a loopback broker, synthetic TCP fragments, independent SUBACK results, timeout, recovery and a poll deadline |
 | `check`, `banks` | CRC, frames, LCD, scheduler, persisted Pause after profile repair, silent flash failures, STOP and reboot after partial writes, 55 state fields, 15 base registers, 11 additional sections and fair bank scheduling during faults or repeated dial changes |
 | `setback`, `availability` | Change and clear after restart, limits, interlocks, timestamp limits, invalid and out-of-range number reset, HA readiness, rejected requests after success and external Setback cancellation at the dial setting |
@@ -36,7 +36,7 @@ The receive-path test uses the bundled coreMQTT sources in vendor/src. The full 
 
 ## Validation scope
 
-Version 1.14.7 has passed compilation, Discovery generation, host simulation and loopback MQTT tests. The simulator checks control availability through readiness messages. Physical bench testing and Home Assistant UI verification are still pending for 1.14.7. Bench tests with 1.12 confirmed direct broker connectivity, Discovery, flash logging and live telemetry.
+The `coremqtt-dev` build has passed compilation, Discovery generation, host simulation and loopback MQTT tests. The simulator checks control availability through readiness messages. Physical bench testing and Home Assistant UI verification are still pending for 1.14.7. Bench tests with 1.12 confirmed direct broker connectivity, Discovery, flash logging and live telemetry.
 
 ## Before committing
 

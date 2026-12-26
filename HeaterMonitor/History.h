@@ -1,6 +1,5 @@
 #pragma once
 #include "Monitor.h"
-#include <stdarg.h>
 
 namespace history {
 // Independently verifiable, write-once, aligned NOR pages. No mutable head sector.

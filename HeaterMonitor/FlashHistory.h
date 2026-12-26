@@ -3,7 +3,6 @@
 #include "HistoryLink.h"
 #include <hardware/flash.h>
 #include <pico/time.h>
-#include <time.h>
 #include <sys/time.h>
 #include "Settings.h"
 extern "C" uint8_t _FS_start, _FS_end;
@@ -59,12 +58,12 @@ struct Archive {
     }
     void sample(const heat::Reading &r){
         uint32_t up=seconds();
-        log.clock(up,uint32_t(time(nullptr)));
+        log.clock(up,uint32_t(utcMs()/1000));
         log.add(r,up);
     }
     void tick(){
         uint32_t up=seconds();
-        log.clock(up,uint32_t(time(nullptr)));
+        log.clock(up,uint32_t(utcMs()/1000));
         log.service(up);
     }
     // SNTP polls one address. Resolve again until the clock is valid.

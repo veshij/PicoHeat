@@ -39,11 +39,11 @@ def main():
             extra += ['-I'+str(vendor),*sorted(vendor.glob('*.c'))]
         print('Compiling', name, flush=True)
         run(args.zig, 'c++', '-O0', TESTS / (name + '.cpp'), *extra,
-            '-o', OUT / (name + '114ha.exe'))
-    run(OUT/'mqtt_input114ha.exe')
-    run(OUT/'network114ha.exe')
+            '-o', OUT / (name + '.exe'))
+    run(OUT/'mqtt_input.exe')
+    run(OUT/'network.exe')
     run(sys.executable, '-B', TESTS / 'verify.py', OUT)
-    run(sys.executable, '-B', TESTS / 'loopback.py', OUT / 'history114ha.exe', OUT / 'direct114ha.exe', OUT / 'mqtt_input114ha.exe')
+    run(sys.executable, '-B', TESTS / 'loopback.py', OUT / 'history.exe', OUT / 'direct.exe', OUT / 'mqtt_input.exe')
 
 
 if __name__ == '__main__':

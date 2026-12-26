@@ -28,12 +28,21 @@ struct Sntp {
 struct WiFiClient: TestTcp {
     inline static WiFiClient *primary=nullptr;
     inline static unsigned attempts=0;
+    inline static bool acknowledgeDiscovery=false;
     using TestTcp::read;
     int read(){assert(available());return bytes[pos++];}
+    size_t write(const uint8_t *p,size_t n){
+        auto written=TestTcp::write(p,n);
+        if(n==2 && p[0]==0xc0 && !p[1])feed({0xd0,0}); // PINGRESP
+        return written;
+    }
     int availableForWrite(){return 2048;}
     int connect(IPAddress ip,uint16_t port){
         if(!attempts++)primary=this;
-        if(this!=primary)connack.clear(); // Silent Discovery connection.
+        if(this!=primary){
+            connack.clear();
+            if(acknowledgeDiscovery)connack={0x20,2,0,0,0x40,2,0,1};
+        }
         return TestTcp::connect(ip.id,port);
     }
 };

@@ -1,4 +1,4 @@
-#include "../HeaterMonitor/Discovery.h"
+#include "../HeaterMonitor/Telemetry.h"
 #include "../HeaterMonitor/Diagnostics.h"
 #include "../HeaterMonitor/RawQueue.h"
 #include "../HeaterMonitor/Display.h"
@@ -173,7 +173,7 @@ int main(int argc,char**argv){
         q15.begin(0xaaaabbbb,0xccccdddd);
         for(Part part:{Part::First,Part::Second}){
             d15.begin(0,0);
-            d15.cycle=r.cycle;d15.base=base(part);
+            d15.cycle=r.cycle;d15.base=base(part);d15.words=words(part);
             auto src=part==Part::First?a0:a8;
             for(unsigned i=0;i<length(part);++i)d15.capture(src[i],100000+i*4100);
             d15.durationUs=190000;d15.result="OK";

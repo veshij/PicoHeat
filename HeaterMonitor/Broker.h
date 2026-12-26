@@ -32,8 +32,9 @@ class Broker {
     MQTTStatus_t result=MQTTSuccess;
     bool handshake=false,readOnce=false,invalid=false,partial=false;
     uint32_t started=0;
-    using Callback=void (*)(const char*,const uint8_t*,unsigned,int);
+    using Callback=void (*)(void*,const char*,const uint8_t*,unsigned,int);
     Callback callback=nullptr;
+    void *context=nullptr;
     static Broker &owner(NetworkContext_t *net){return *reinterpret_cast<Broker*>(net);}
     static uint32_t clockMs(){return millis();}
     static int32_t send(NetworkContext_t *net,const void *data,size_t n){
@@ -82,7 +83,7 @@ class Broker {
                 b.invalid=true;return;
             }
             memcpy(topic,p->pTopicName,n);topic[n]=0;
-            if(b.callback)b.callback(topic,static_cast<const uint8_t*>(p->pPayload),
+            if(b.callback)b.callback(b.context,topic,static_cast<const uint8_t*>(p->pPayload),
                                      p->payloadLength,packet->type);
         }
     }
@@ -100,11 +101,11 @@ public:
     void disconnect(){MQTT_Disconnect(&ctx);stop();}
     template<class Address>
     bool connect(Address ip,uint16_t port,const char *name,const char *user,const char *password,
-                 const char *availability=nullptr,Callback cb=nullptr){
+                 const char *availability=nullptr,Callback cb=nullptr,void *ownerContext=nullptr){
         stop();
         tcp.setTimeout(1800);
         if(!tcp.connect(ip,port))return ok(MQTTRecvFailed);
-        callback=cb;
+        callback=cb;context=ownerContext;
         partial=invalid=false;
         outgoing={};incoming={};
         TransportInterface_t io{};

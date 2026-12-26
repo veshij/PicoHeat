@@ -20,9 +20,17 @@ uint32_t displayTick=0;
 bool stateChanged=false;
 static bool setLocal(bool on,bool persist){
     if(on&&(!net.configured||reader.locked))return false;
-    if(!on){timer10.set(false,millis());net.archive.log.flush();}
+    if(!on){
+        timer10.set(false,millis());
+        heat::banks.reset();
+        net.archive.log.flush();
+    }
     if(persist && !timer10.save(EEPROM,on))return false;
-    if(on)timer10.set(true,millis());
+    if(on && !timer10.enabled){
+        // A manual scan may have populated the cache while paused.
+        heat::banks.reset();
+        timer10.set(true,millis());
+    }
     return true;
 }
 static char cache[2][17]={};
@@ -86,9 +94,9 @@ static void usbCommand(const char *line){
     }else if(!strcmp(line,"NET?")){
         net.debug();
     }else if(!strcmp(line,"INFO")){
-        Serial.printf("PicoHeat " PICOHEAT_VERSION " up=%lu wifi=%d ip=%s broker=%s wifi_saved=%u broker_saved=%u status=%s build=local10 auto=%u boot_auto=%u\n",
-                      (unsigned long)millis(),int(WiFi.status()),WiFi.localIP().toString().c_str(),net.configured?cfg.host:(net.brokerStored?"stored":"unset"),
-                      unsigned(cfg.ssid[0]!=0),unsigned(net.brokerStored),net.status,unsigned(timer10.enabled),unsigned(timer10.saved));
+        Serial.printf("PicoHeat " PICOHEAT_VERSION " up=%lu wifi=%d ip=%s broker=%s wifi_saved=%u broker_saved=%u status=%s build=" PICOHEAT_BUILD " read_only=%u auto=%u boot_auto=%u\n",
+                      (unsigned long)millis(),int(WiFi.status()),WiFi.localIP().toString().c_str(),net.brokerHost(),
+                      unsigned(cfg.ssid[0]!=0),unsigned(net.brokerStored),net.status,unsigned(net.remote.readsOnly()),unsigned(timer10.enabled),unsigned(timer10.saved));
     }else if(!strcmp(line,"LCD?")){
         Serial.printf("LCD|%s|%s|\n",cache[0],cache[1]);
     }else if(!strcmp(line,"RX?")){
@@ -103,18 +111,21 @@ static void usbCommand(const char *line){
                       stats.valid?current.problems:-1,reader.error);
     }else if(!strncmp(line,"PAIR TEST ",10)){
         if(timer10.enabled||net.remote.running()||timer10.saved)Serial.println("BUSY");
-        else if(net.remote.provision(line+10))Serial.println("PAIRED");
+        else if(net.remote.provision(line+10)){
+            // The previous session may lack the signed command subscription.
+            if(net.configured)net.offline();
+            Serial.println("PAIRED");
+        }
         else if(heat::profileFault){net.offline();Serial.println("FLASH ERROR - REBOOT REQUIRED");}
         else Serial.println("PAIR FAILED");
-    }else if(!strcmp(line,"START COM READ ONLY")){
-        if(net.remote.running() || !setLocal(true,false)){Serial.println("BUSY OR LOCKED");return;}
-        net.remote.restrictToReads();
-        Serial.println("STARTED");
-    }else if(!strcmp(line,"LOCAL AUTO 10")){
+    }else if(!strcmp(line,"START COM READ ONLY") || !strcmp(line,"LOCAL AUTO 10")){
+        if(!net.configured){Serial.println("PROFILE REQUIRED");return;}
         if(reader.locked||net.remote.running()){Serial.println("BUSY OR LOCKED");return;}
-        bool ok=setLocal(true,true);
-        net.remote.end(ok?"Local auto":"Save failed");
-        Serial.println(ok?"LOCAL AUTO SAVED":"FLASH ERROR");
+        const bool temporary=!strcmp(line,"START COM READ ONLY");
+        if(!setLocal(true,!temporary)){Serial.println("FLASH ERROR");return;}
+        if(temporary)net.remote.restrictToReads();
+        else net.remote.end("Local auto");
+        Serial.println(temporary?"STARTED":"LOCAL AUTO SAVED");
     }else if(!strcmp(line,"SAVE COM AUTOSTART")){
         if(!timer10.enabled||!heat::LocalPoll::current(stats,millis())){
             Serial.println("VALID REPLY REQUIRED");return;

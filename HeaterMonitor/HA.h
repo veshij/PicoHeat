@@ -1,9 +1,8 @@
 #pragma once
 #include "Direct.h"
 #include "Broker.h"
-#include "DiscoveryStream.h"
 #include "Remote.h"
-#include "HistoryLink.h"
+#include "JsonBuffer.h"
 
 struct HA {
     MqttSubscription setSub,clearSub;
@@ -79,7 +78,8 @@ struct HA {
         const bool enabled=live && utcMs>=direct::Gate::earliestUtc && gate.ready(now)&&remote.canSetback()&&!locked;
         int flags=(enabled && setSub.granted && permission.set?1:0) |
                   (enabled && clearSub.granted && permission.clear?2:0);
-        if(!force && flags==prev && now-lastDisplay<3000)return true;
+        const bool updateNumber=force || prev<0;
+        if(!updateNumber && !remote.setback.dirty && !remote.changed() && flags==prev && now-lastDisplay<3000)return true;
         const auto &d=heat::diag;
         char owned[20]="null",rb[20]="null",num[16]="None";
         if(live && s.confirmed && s.confirmed==live->regs[10])snprintf(owned,sizeof(owned),"%.1f",s.confirmed/10.0);
@@ -87,15 +87,15 @@ struct HA {
         const char *response=rejected?"Rejected":!latest[0]?"Idle":strcmp(latest,s.ticket)?"See Pico status":s.result;
         int k=snprintf(json,sizeof(json),
             "{\"auto\":\"%s\",\"boot_auto\":\"%s\",\"queued\":%u,\"dropped\":%lu,"
-            "\"mode\":\"%s\",\"rx\":\"%s\",\"first_us\":%d,\"window_us\":%u,\"bytes\":%u,"
+            "\"mode\":\"%s\",\"read_only\":%s,\"build\":\"" PICOHEAT_BUILD "\",\"rx\":\"%s\",\"first_us\":%d,\"window_us\":%u,\"bytes\":%u,"
             "\"sb_result\":\"%s\",\"sb_owned\":%s,\"sb_readback\":%s,\"sb_request\":\"%s\"}",
             active?"ON":"OFF",saved?"ON":"OFF",queued,(unsigned long)dropped,
-            locked?"locked":!remote.isPaired()?"unpaired":remote.running()?"running":active?"ready":"paused",
+            remote.mode(poll),remote.readsOnly()?"true":"false",
             d.result,d.firstUs,d.durationUs,d.total,s.result,owned,rb,response);
         if(k<0||size_t(k)>=sizeof(json)||!client.publish(status,json,false))return false;
         // MQTT Number resets to unknown on "None". Never clamp a dial reading.
         if(live && live->target>=550 && live->target<=1550)snprintf(num,sizeof(num),"%.1f",live->target/10.0);
-        if(!client.publish(number,num,false))return false;
+        if(updateNumber && !client.publish(number,num,false))return false;
         if(!client.publish(setAv,(flags&1)?"online":"offline",false)||
            !client.publish(clearAv,(flags&2)?"online":"offline",false))return false;
         lastDisplay=now;prev=flags;return true;

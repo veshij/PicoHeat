@@ -22,9 +22,17 @@ void sm_config_set_clkdiv(...){} void sm_config_set_out_pins(...){}
 void sm_config_set_set_pins(...){} void sm_config_set_out_shift(...){}
 void sm_config_set_fifo_join(...){} void sm_config_set_in_pins(...){}
 void sm_config_set_in_shift(...){} void pio_sm_init(...){}
-void pio_sm_set_consecutive_pindirs(...){} void pio_sm_set_pins_with_mask(...){}
+bool driven[2]={},pullsOff[2]={};
+bool pinsReleased(){return !driven[0] && !driven[1] && pullsOff[0] && pullsOff[1];}
+void pio_sm_set_consecutive_pindirs(PIO,int,uint pin,uint count,bool out){
+    assert(pin<2 && count==1);
+    driven[pin]=out;
+}
+void pio_sm_set_pins_with_mask(...){}
 void pio_gpio_init(...){} void pio_sm_set_enabled(...){}
-void gpio_init(...){} void gpio_disable_pulls(...){} void gpio_acknowledge_irq(...){}
+void gpio_init(uint pin){assert(pin<2);driven[pin]=pullsOff[pin]=false;}
+void gpio_disable_pulls(uint pin){assert(pin<2);pullsOff[pin]=true;}
+void gpio_acknowledge_irq(...){}
 int gpio_get(unsigned){return 0;}
 unsigned pio_sm_get_rx_fifo_level(...){return 0;}
 enum class Fault {None,Silent,SecondMissing,BadCrc,LostEcho,LostReadback};
@@ -39,7 +47,7 @@ bool pio_sm_is_tx_fifo_full(...){
 }
 void pio_sm_clear_fifos(...){n=pos=idx=0;}
 void pio_sm_put(PIO,int,uint32_t v){
-    assert(pos<8);
+    assert(driven[0] && !driven[1] && pos<8);
     q[pos++]=v>>1;
     if(pos<8)return;
     assert(!heat::crc(q,8));

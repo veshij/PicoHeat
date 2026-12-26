@@ -4,7 +4,7 @@ The Pico connects directly to the broker used by Home Assistant's MQTT integrati
 
 ## Check availability without changing the temperature
 
-1. Stop the old bridge if it is still running. Open **PicoHeat** under the MQTT integration and check the firmware version.
+1. Make sure the legacy PicoHeat bridge is stopped. Start [bench polling](setup.md) and open **PicoHeat** under the MQTT integration. Check `build` and `read_only` in `ha/status`. The control checks below assume `read_only=false`.
 2. Wait for the Pico clock to synchronize and at least two polls to succeed. Check that the history status reports UTC known. The Pico reads the model and limits first, then the settings. Check **Automatic polling**, **Effective setpoint**, **Dial setting** and **Heat request**.
 3. For example, with an active Setback of 130 °F and the dial at 131 °F, a healthy idle bench should enable **Setback temperature (bench)** and **Clear Setback (bench)**. Inspect both controls without entering a value or pressing the button.
 4. If the clear button is unavailable, inspect B1 R0. A value of 32767 means no Setback is active. Matching dial and effective temperatures alone cannot establish whether Setback is active.
@@ -13,7 +13,7 @@ The Pico connects directly to the broker used by Home Assistant's MQTT integrati
 | --- | --- | --- |
 | Active Setback with consistent readings, controller idle | Available | Available |
 | No Setback, effective setpoint matches dial | Available if the range is valid | Unavailable |
-| Missing clock synchronization, stale data, polling paused, fault, heat request or missing connection confirmation | Unavailable | Unavailable |
+| Missing clock synchronization, stale data, polling paused, read-only mode, fault, heat request or missing connection confirmation | Unavailable | Unavailable |
 
 Home Assistant displays a 55–155 °F range in 0.1 °F steps. When the dial restores a target outside this range, the Pico sends the [MQTT Number reset payload](https://www.home-assistant.io/integrations/number.mqtt/) `None` to clear the old value. The effective setpoint sensor still reports the actual target. Missing, invalid or stale readings also reset the number to `None` until a valid sample arrives. The LCD can still show the last known reading. The firmware applies the model minimum and caps the maximum at the lower of the dial setting and the model limit. On a command, the Pico refreshes the controller state, performs at most one write and reads back the result. It never retries a write automatically after a lost response.
 
@@ -22,6 +22,12 @@ Version 1.12 lost ownership of an existing Setback on restart. In 1.14.7 the ben
 The 13 entities on `ha/status` stay visible during Pause, lockout and failed controller reads. Each expires after 35 seconds without status updates. Fresh controller readings remain mandatory for the HA controls.
 
 `sb_request` reports the HA request. A fresh, well-formed request denied by the current limits or permissions reports `Rejected` and consumes its timestamp. Duplicate, retained, malformed or stale packets cannot replace that result. `sb_result` still reports the last operation handed to the controller interface.
+
+## Live updates
+
+Each successful poll publishes one non-retained `state` message, even if the temperature stays the same. A new broker connection sends the latest sample once if it is still valid. A status heartbeat or completed Discovery upload does not resend `state`. A newly subscribed dashboard may wait until the next poll. Historical records use a separate topic.
+
+Both `ha/status` and `test/status` report `mode` and `read_only`. A paused read-only session reports `paused` with `read_only=true`. Pause discards partial diagnostic blocks and cached control limits. A gap of at least one minute between block reads also restarts the unfinished block. After Resume the Pico reads product and settings again before allowing HA control.
 
 ## Recovery after a disconnect
 
@@ -44,6 +50,7 @@ Subscribe to `picoheat/<id>/network/status`. The Pico reports on connection, aft
 | Fields | Meaning |
 | --- | --- |
 | `attempts`, `sessions`, `failures` | Main connection attempts, accepted sessions and observed failures |
+| `setback_subscription` | Signed Setback command subscription. USB pairing renews the connection. The Pico withholds the Setback challenge until the broker grants this subscription. |
 | `raw_subscription` | Raw echo subscription state (`pending`, `granted` or `denied`). Without an echo, the oldest unconfirmed raw frame stays queued until confirmation or eviction. |
 | `last_failure`, `last_mqtt_code` | Most recent failing stage and coreMQTT MQTTStatus_t value. A failure outside the library can leave the previous status in place. |
 | `uptime_ms`, `connected_ms`, `rssi_dbm` | Device uptime, session age and Wi-Fi signal level |
