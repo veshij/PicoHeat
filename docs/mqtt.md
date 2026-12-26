@@ -45,11 +45,12 @@ An expired Setback or a FIFO timeout before the first byte appears in Setback st
 
 ### Reading connection diagnostics
 
-Subscribe to `picoheat/<id>/network/status`. The Pico reports on connection, after a successful Discovery upload and about every ten seconds while online. Counts are since boot. Use USB `NET?` when MQTT is unreachable.
+Subscribe to `picoheat/<id>/network/status`. The Pico reports on connection, after signed command subscription results, after a successful Discovery upload and about every ten seconds while online. Counts are since boot. Use USB `NET?` when MQTT is unreachable. Its `stage` field shows the current connection phase. `wifi` means the Pico is waiting for Wi-Fi. `reconnect` means the broker connection is down and the Pico is waiting to retry. `offline` marks a closed session. `ready` describes the main transport only. The `last` field preserves the most recent failure across reconnections.
 
 | Fields | Meaning |
 | --- | --- |
 | `attempts`, `sessions`, `failures` | Main connection attempts, accepted sessions and observed failures |
+| `test_subscription` | Signed polling subscription for `test/cmd`. While pending or denied, `test/status` withholds its nonce and an otherwise ready polling mode becomes `unavailable`. This does not block Setback or local polling. |
 | `setback_subscription` | Signed Setback command subscription. USB pairing renews the connection. The Pico withholds the Setback challenge until the broker grants this subscription. |
 | `raw_subscription` | Raw echo subscription state (`pending`, `granted` or `denied`). Without an echo, the oldest unconfirmed raw frame stays queued until confirmation or eviction. |
 | `last_failure`, `last_mqtt_code` | Most recent failing stage and coreMQTT MQTTStatus_t value. A failure outside the library can leave the previous status in place. |
@@ -74,7 +75,15 @@ An example device ID is `ph_0123456789ABCDEF_com`. The middle part comes from th
 | `test/status`, `setback/status` | Remote polling and control diagnostics |
 | `history`, `history/status` | [History batches and queue status](history.md) |
 
-Use the controls created by Discovery. Each time the Pico reconnects, Home Assistant receives fresh command topics. The firmware rejects stale, duplicate and retained commands. HA Setback changes and clears require a synchronized Pico clock. The Pico resolves pool.ntp.org again every minute until the clock is valid. A request must be younger than six seconds and may lead the Pico clock by at most two seconds. Time in transit, preflight reads, the inter-frame delay and the initial FIFO wait all count against the six-second deadline. At 6000 ms or later the Pico skips the write and reports `Expired`. Keep both clocks synchronized. Without UTC the HA controls stay offline. Polling, live data and history continue with a valid profile. USB `STOP` and a signed Pause invalidate the current signing challenge. External signed clients must obtain a fresh challenge before sending another command. Home Assistant commands rely on broker permissions and session readiness. The separate custom client interface uses signed commands as described in [Remote.h](../HeaterMonitor/Remote.h). Never set the retain flag on commands.
+### Home Assistant commands
+
+Discovery provides fresh command topics after each reconnect. The Pico waits for the broker to grant each command subscription and checks the connection with an echo. Restrict publishers using the broker access policy. It accepts only QoS 0 commands delivered with both DUP and RETAIN clear. A timestamp must be newer than the last accepted or rejected well-formed request in the session. Setback changes and clears require a synchronized Pico clock. The Pico resolves pool.ntp.org again every minute until the clock is valid. A request must be younger than six seconds and may lead the Pico clock by at most two seconds. Time in transit, preflight reads, the inter-frame delay and the initial FIFO wait all count against the six-second deadline. At 6000 ms or later the Pico skips the write and reports `Expired`. Keep both clocks synchronized. Without UTC the HA controls stay offline. Polling, live data and history continue with a valid profile.
+
+### Signed client commands
+
+The `test/cmd` and `setback/cmd` handlers in [Remote.h](../HeaterMonitor/Remote.h) verify an HMAC and a shared single-use challenge. These handlers do not check the MQTT header flags. Wait for the relevant subscription grant and use the nonce in `test/status` for polling or the challenge in `setback/status` for Setback. A verified command consumes the challenge. USB `STOP`, signed Pause and reconnects also invalidate it. Obtain a fresh challenge before the next command.
+
+Never publish retained commands on either interface.
 
 ## Base registers and units
 

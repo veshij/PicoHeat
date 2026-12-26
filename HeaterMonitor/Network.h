@@ -47,7 +47,7 @@ class Network {
     direct::Profile profile{};
     char sbCommand[85],sbStatus[85],command[85],report[85],rawTopic[85];
     heat::RawQueue outbox;
-    MqttSubscription rawSub,setbackSub;
+    MqttSubscription rawSub,testSub,setbackSub;
     bool canStart=false;
     uint32_t lastReport=0,lastReplay=0;
     static void onMessage(void *context,const char *topic,const uint8_t *payload,unsigned n,int header){
@@ -59,17 +59,17 @@ class Network {
         }else if(!strcmp(topic,sbCommand)){
             if(setbackSub.granted)remote.receive(payload,n,canStart,true);
         }else if(!strcmp(topic,command)){
-            remote.receive(payload,n,canStart);
+            if(testSub.granted)remote.receive(payload,n,canStart);
         }else{
             ha.input(topic,payload,n,header,remote,archive.utcMs());
         }
     }
     void resetSession(){
-        online=false;
+        online=false;stage="offline";
         archive.link.disconnected(millis());
         discovery.reset(configLink);
         ha.reset();
-        setbackSub={};
+        rawSub={};testSub={};setbackSub={};
         remote.resetConnection();
     }
     void failed(const char *why){
@@ -81,11 +81,11 @@ class Network {
         int n=snprintf(body,sizeof(body),
             "{\"fw\":\"" PICOHEAT_VERSION "\",\"attempts\":%u,\"sessions\":%lu,\"uptime_ms\":%lu,"
             "\"connected_ms\":%lu,\"failures\":%lu,\"last_failure\":\"%s\","
-            "\"raw_subscription\":\"%s\",\"setback_subscription\":\"%s\",\"last_mqtt_code\":%d,\"rssi_dbm\":%ld,\"discovery\":\"%s\","
+            "\"raw_subscription\":\"%s\",\"test_subscription\":\"%s\",\"setback_subscription\":\"%s\",\"last_mqtt_code\":%d,\"rssi_dbm\":%ld,\"discovery\":\"%s\","
             "\"discovery_attempts\":%lu,\"discovery_failures\":%lu,\"discovery_acks\":%lu,"
             "\"discovery_bytes\":%lu,\"last_discovery_failure\":\"%s\"}",
             attempts,(unsigned long)joins,(unsigned long)now,(unsigned long)(now-sessionStart),
-            (unsigned long)failures,lastError,rawSub.state(),remote.isPaired()?setbackSub.state():"unpaired",lastCode,(long)WiFi.RSSI(),discovery.state(),
+            (unsigned long)failures,lastError,rawSub.state(),testSub.state(),remote.isPaired()?setbackSub.state():"unpaired",lastCode,(long)WiFi.RSSI(),discovery.state(),
             (unsigned long)discovery.attempts,(unsigned long)discovery.failures,
             (unsigned long)discovery.completed,(unsigned long)discovery.sent,discovery.error);
         lastNet=now;
@@ -144,7 +144,7 @@ private:
     bool wifiReady(const heat::Config &c,uint32_t now){
         if(joining && WiFi.status()==WL_CONNECTED)return true;
         if(online)failed("wifi");
-        status="NET";
+        status="NET";stage="wifi";
         if(!joining||now-lastWiFi>=30000){
             if(joining){mqtt.stop(); WiFi.disconnect();}
             joining=true;lastWiFi=now;
@@ -155,14 +155,14 @@ private:
 
     void connectBroker(const heat::LocalPoll &timer,uint32_t now){
         if(online)failed("connection");
-        status="MQ?";
+        status="MQ?";stage="reconnect";
         if(now-lastBroker<15000 || !timer.allowHandshake(now))return;
         lastBroker=now;
         ++attempts;stage="connect";
         if(!mqtt.connect(ip,direct::mqttPort,id,profile.user,profile.password,avail,onMessage,this))return failed("connect");
         online=true;sessionStart=millis();++joins;
         stage="subscribe";
-        if(!mqtt.subscribe(command) || !mqtt.publish(avail,"offline",true)||!rawSub.start(mqtt,rawTopic)||!ha.start(mqtt)||
+        if(!testSub.start(mqtt,command) || !mqtt.publish(avail,"offline",true)||!rawSub.start(mqtt,rawTopic)||!ha.start(mqtt)||
            (remote.isPaired() && !setbackSub.start(mqtt,sbCommand))){
             return failed("subscribe");
         }
@@ -181,9 +181,10 @@ private:
         if(mqtt.suback){
             rawSub.acknowledge(mqtt.suback,mqtt.granted);
             ha.acknowledge(mqtt.suback,mqtt.granted);
-            if(setbackSub.pending==mqtt.suback){
-                setbackSub.acknowledge(mqtt.suback,mqtt.granted);
-                remote.setback.dirty=true;
+            if(testSub.acknowledge(mqtt.suback,mqtt.granted) ||
+               setbackSub.acknowledge(mqtt.suback,mqtt.granted)){
+                remote.requestReport();
+                lastNet=millis()-10000;
             }
         }
         archive.link.received(archive.log,mqtt.puback);
@@ -211,7 +212,7 @@ private:
         if(!heat::banks.publishOne(mqtt,body,id,outbox.bootId(),time_us_64()/1000)){
             return failed("bank");
         }
-        const PollStatus poll{timer.enabled,timer.saved,locked,outbox.pending(),outbox.dropped()};
+        const PollStatus poll{timer.enabled,timer.saved,locked,outbox.pending(),outbox.dropped(),testSub.granted};
         if(!ha.refresh(mqtt,body,remote,valid?&r:nullptr,poll,fresh||changed,archive.utcMs())){
             return failed("ha");
         }

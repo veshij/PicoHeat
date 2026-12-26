@@ -58,7 +58,7 @@ int main(){
     storage();
     Remote r;
     char buf[1280];
-    const PollStatus state{true,true,false,0,0};
+    const PollStatus state{true,true,false,0,0,true};
     assert(r.describe(buf,sizeof(buf),state));
     const size_t written=strlen(buf);
     assert(written && buf[written-1]=='}');
@@ -67,7 +67,7 @@ int main(){
     assert(!r.describe(buf,1,state));
     assert(!r.describe(buf,0,state));
     auto report=[&](){
-        assert(r.describe(buf,sizeof(buf),{true,true,false,0,0}));
+        assert(r.describe(buf,sizeof(buf),{true,true,false,0,0,true}));
         assert(r.describeSetback(buf,512,false));
         puts(buf);
     };

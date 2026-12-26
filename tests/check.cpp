@@ -72,7 +72,7 @@ int main(int argc,char**argv){
     FakeClient client;
     queue.begin(0x11223344,0x55667788);
     Diagnostics d;
-    d.begin(0,0);d.capture(0xff,100);d.result="No reply";
+    d.begin(0,0);d.seq=1;d.capture(0xff,100);d.result="No reply";
     queue.add(d,10000);
     assert(queue.flushOne(client,"raw",11000));
     assert(client.last.find("\"hex\":\"FF\"")!=std::string::npos);
@@ -83,27 +83,32 @@ int main(int argc,char**argv){
     assert(client.last.find("\"age_ms\":3")!=std::string::npos);
     queue.brokerEcho((const uint8_t*)client.last.data(),client.last.size());
     client.last.clear();queue.flushOne(client,"raw",6000000);assert(client.last.empty());
-    for(int i=0;i<65;i++){d.begin(0,0);queue.add(d,100);}
+    for(int i=0;i<65;i++){d.begin(0,0);d.seq=i+2;queue.add(d,100);}
     queue.flushOne(client,"raw",6000000);
     assert(client.last.find("\"dropped\":1")!=std::string::npos);
     assert(client.last.find("\"seq\":3")!=std::string::npos);
     assert(queue.pending()==64&&queue.dropped()==1);
     Diagnostics capture;
-    capture.begin(0,2);
+    capture.begin(0,2);capture.seq=42;
     for(int i=0;i<260;++i)capture.capture(uint8_t(i),2700+i);
     assert(capture.firstUs==2700 && capture.total==260);
     char out[864];
-    capture.format(out,sizeof(out));
-    char small[8]="stale";
-    capture.format(small,sizeof(small));
-    assert(!small[0]);
+    JsonBuffer full{out,sizeof(out)};
+    capture.append(full);
+    assert(full.left);
+    char small[8];
+    JsonBuffer limited{small,sizeof(small)};
+    capture.append(limited);
+    assert(!limited.left);
     const char *hex=strstr(out,"\"hex\":\"");
     assert(hex && !strncmp(hex+7,"000102",6));
     assert(!strcmp(hex+7+508,"FEFF\"}"));
     assert(strstr(out,"\"truncated\":1") && out[strlen(out)-1]=='}');
     capture.begin(1,0);
-    capture.format(out,sizeof(out));
-    assert(capture.seq==2 && !capture.total && capture.firstUs==-1);
+    full={out,sizeof(out)};
+    capture.append(full);
+    assert(full.left);
+    assert(capture.seq==0 && !capture.total && capture.firstUs==-1);
     assert(strstr(out,"\"hex\":\"\"}"));
     assert(crc((const uint8_t*)"123456789",9)==0x4b37);
     Config c{};std::string wire;
@@ -172,7 +177,7 @@ int main(int argc,char**argv){
         RawQueue q15;FakeClient c15;Diagnostics d15;
         q15.begin(0xaaaabbbb,0xccccdddd);
         for(Part part:{Part::First,Part::Second}){
-            d15.begin(0,0);
+            d15.begin(0,0);d15.seq=part==Part::First?1:2;
             d15.cycle=r.cycle;d15.base=base(part);d15.words=words(part);
             auto src=part==Part::First?a0:a8;
             for(unsigned i=0;i<length(part);++i)d15.capture(src[i],100000+i*4100);

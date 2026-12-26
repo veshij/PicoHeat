@@ -14,8 +14,11 @@ void delay(uint32_t dt){tick+=dt;}
 #include "../HeaterMonitor/Reader.h"
 struct Sink {
     unsigned entries=0,fc06=0;
+    uint32_t lastSeq=0;
     void record(const heat::Diagnostics &d,uint64_t){
-        assert(!d.overflow);
+        assert(!d.overflow && d.seq);
+        if(entries)assert(d.seq==lastSeq+1);
+        lastSeq=d.seq;
         ++entries;
         if(d.function==6)++fc06;
     }
@@ -65,11 +68,13 @@ int main(){
     heat::sb::Session s;
     const char token[]="0123456789abcdef0123456789abcdef";
     s.receive(1300,token,tick,true);
+    sink={};
     assert(mixed.setback(s,sink,r)&&!s.attempted&&!strcmp(s.result,"Already at target"));
     fault=Fault::SecondMissing;
     assert(!mixed.benchRead(r,true)&&!mixed.locked);
     frames=writes=0;fault=Fault::LostReadback;
     s.receive(1290,token,tick,true);
+    sink={};
     assert(!mixed.setback(s,sink,r)&&!strcmp(s.result,"Readback unavailable"));
     assert(writes==1 && overrideF==1290 && r.target==1300);
     fault=Fault::None;
@@ -82,9 +87,11 @@ int main(){
     // No base scan when product lookup fails. Leave the streak unchanged.
     fault=Fault::Silent;
     s.receive(1280,token,tick,true);
+    sink={};
     assert(!combined.setback(s,sink,r)&&!combined.locked);
     fault=Fault::SecondMissing;
     s.receive(1280,token,tick,true);
+    sink={};
     assert(!combined.setback(s,sink,r)&&combined.locked&&!writes);
     Reader manual;
     fault=Fault::Silent;

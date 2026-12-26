@@ -88,14 +88,14 @@ int main(int argc,char **argv){
     settings[0]=r.regs[10]=1310;assert(allowed(r,sb,prod,settings).clear);
     settings[0]=heat::sb::Clear;assert(!allowed(r,sb,prod,settings).clear);
     g={};assert(!g.ready(100));
-    heat::RawQueue q; q.begin(1111,2222);heat::Diagnostics diag;diag.begin(0,0);
+    heat::RawQueue q; q.begin(1111,2222);heat::Diagnostics diag;diag.begin(0,0);diag.seq=1;
     q.add(diag,1000);Broker b;assert(q.flushOne(b,"x",2000));
     q.brokerEcho((const uint8_t*)"{}",2);assert(q.pending()==1);
     const auto first=b.msg;
     assert(q.flushOne(b,"x",3502000));
     q.brokerEcho((const uint8_t*)first.data(),first.size());
     assert(!q.pending() && first==b.msg);
-    diag.begin(0,0);q.add(diag,3600000);
+    diag.begin(0,0);diag.seq=2;q.add(diag,3600000);
     assert(q.flushOne(b,"x",3601000));
     q.brokerEcho((const uint8_t*)first.data(),first.size());assert(q.pending()==1);
     q.brokerEcho((const uint8_t*)b.msg.data(),b.msg.size());assert(!q.pending());

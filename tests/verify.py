@@ -1,4 +1,5 @@
 """Pass the directory containing the host test executables."""
+import hashlib
 import subprocess as sp,sys,struct,json,re
 from pathlib import Path
 from collections import Counter
@@ -52,6 +53,12 @@ assert len(fields)==55 and all(set(sample)==set(fields) for sample in a)
 assert a[0]['dial'] is None and a[0]['target'] is None and a[0]['mcu']==-1.3
 print('PASS all 55 live fields including cycle against device Discovery')
 assert config==expected and len(entity)==297
+# Independently pinned to the public registry at eb285f5. Review migrations
+# before changing this fingerprint, even when the schema was regenerated.
+identity=sorted((c['platform'],c['unique_id'],c['default_entity_id']) for c in entity.values())
+digest=hashlib.sha256(json.dumps(identity,separators=(',',':')).encode()).hexdigest()
+assert digest=='75e3e8c2424832e7dfd8060828c0bcbab2a05a76b35234b8284064c3aafd91b4', (
+    'Home Assistant entity IDs changed',digest)
 assert Counter(o['platform'] for o in entity.values())==dict(number=1,button=1,sensor=275,binary_sensor=20)
 assert b'SESSION_TOKEN' not in wire and b'/ha/bank/' not in wire and b'@' not in wire
 status=[c for c in entity.values() if c.get('state_topic','').endswith('/ha/status')]

@@ -68,14 +68,13 @@ struct HA {
     }
     template<class Client> bool refresh(Client &client,heat::Payload &json,Remote &remote,const heat::Reading *live,
                  const PollStatus &poll,bool force,uint64_t utcMs){
-        const auto &[active,saved,locked,queued,dropped]=poll;
         uint32_t now=millis();
         if(gate.due(now)){
             gate.challenge(now,get_rand_32(),get_rand_32());
             if(!client.publish(ping,gate.token,false))return false;
         }
         const auto &s=remote.setback;
-        const bool enabled=live && utcMs>=direct::Gate::earliestUtc && gate.ready(now)&&remote.canSetback()&&!locked;
+        const bool enabled=live && utcMs>=direct::Gate::earliestUtc && gate.ready(now)&&remote.canSetback()&&!poll.locked;
         int flags=(enabled && setSub.granted && permission.set?1:0) |
                   (enabled && clearSub.granted && permission.clear?2:0);
         const bool updateNumber=force || prev<0;
@@ -89,7 +88,7 @@ struct HA {
             "{\"auto\":\"%s\",\"boot_auto\":\"%s\",\"queued\":%u,\"dropped\":%lu,"
             "\"mode\":\"%s\",\"read_only\":%s,\"build\":\"" PICOHEAT_BUILD "\",\"rx\":\"%s\",\"first_us\":%d,\"window_us\":%u,\"bytes\":%u,"
             "\"sb_result\":\"%s\",\"sb_owned\":%s,\"sb_readback\":%s,\"sb_request\":\"%s\"}",
-            active?"ON":"OFF",saved?"ON":"OFF",queued,(unsigned long)dropped,
+            poll.active?"ON":"OFF",poll.saved?"ON":"OFF",poll.queued,(unsigned long)poll.dropped,
             remote.mode(poll),remote.readsOnly()?"true":"false",
             d.result,d.firstUs,d.durationUs,d.total,s.result,owned,rb,response);
         if(k<0||size_t(k)>=sizeof(json)||!client.publish(status,json,false))return false;

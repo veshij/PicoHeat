@@ -15,9 +15,10 @@ struct Console {
     template<class... Args> void printf(const char *fmt,Args... args){
         char buf[512];
         snprintf(buf,sizeof(buf),fmt,args...);
+        previous=line;
         line=buf;
     }
-    std::string line;
+    std::string line,previous;
     void println(const char *msg){line=msg;}
     void begin(int){}
     int available(){return 0;}
@@ -97,6 +98,24 @@ int main(){
     assert(count("/setback/status")==2 && count("\"challenge\":\"\"")==1);
     puts("PASS USB pairing renews the session and waits for signed Setback SUBACK");
 
+    assert(count("\"test_subscription\":\"pending\"") && count("\"nonce\":\"\"")==count("/test/status"));
+    timer10.set(true,tick);timer10.started(tick);
+    tcp.feed({0x90,3,0,1,0x80});run();run();
+    assert(count("\"test_subscription\":\"denied\"") && count("\"mode\":\"unavailable\"")==2);
+    assert(count("\"nonce\":\"\"")==count("/test/status"));
+    assert(count("\"challenge\":\"\"")<count("/setback/status"));
+    // A late success for the refused packet cannot grant access.
+    tcp.feed({0x90,3,0,1,0});run();
+    assert(!count("\"mode\":\"ready\""));
+    net.offline();tick+=15000;timer10.started(tick);run();
+    assert(tcp.up && count("\"mode\":\"unavailable\"")==2);
+    tcp.feed({0x90,3,0,1,0});run();run();
+    assert(count("\"test_subscription\":\"granted\"") && count("\"mode\":\"ready\"")==2);
+    assert(count("\"nonce\":\"\"")<count("/test/status"));
+    assert(count("\"challenge\":\"\"")==count("/setback/status"));
+    timer10.set(false,tick);
+    puts("PASS signed polling and Setback subscriptions are independent across reconnect");
+
     net.remote.setback.pending=1290;
     usbCommand("START COM READ ONLY");
     assert(Serial.line=="STARTED" && timer10.enabled && !timer10.saved);
@@ -106,6 +125,17 @@ int main(){
     overrideF=32767;
     loop();
     assert(count("\"mode\":\"read_only\",\"read_only\":true")==2);
+    assert(stats.valid && pinsReleased());
+    const auto beforeSave=EEPROM.writes;
+    usbCommand("LCD?");assert(Serial.line=="UNKNOWN");
+    usbCommand("RX?");assert(Serial.line=="UNKNOWN");
+    // The generic SAVE parser rejects the obsolete argument even with fresh data.
+    usbCommand("SAVE COM AUTOSTART");assert(Serial.line=="INVALID");
+    assert(EEPROM.writes==beforeSave && timer10.enabled && !timer10.saved);
+    usbCommand("READ");assert(Serial.line.find("COM ACTIVE ")==0);
+    assert(count("/raw{") && count("\"rx\":{"));
+    puts("PASS retired USB commands leave polling and flash unchanged, READ and MQTT diagnostics remain");
+    assert(net.remote.readsOnly() && !net.remote.canSetback() && !writes);
     auto nextScan=[](){
         tick=timer10.last+10000;
         loop();
@@ -121,7 +151,7 @@ int main(){
     assert(q[2]==4 && q[3]==72 && !heat::banks.values(heat::Cycles));
     net.offline();
     nextScan();
-    assert(net.attempts==4 && count("/state{")==1 && !net.remote.canSetback());
+    assert(net.attempts==5 && count("/state{")==1 && !net.remote.canSetback());
     assert(q[2]==4 && q[3]==80);
     usbCommand("STOP");loop();
     assert(!heat::banks.values(heat::Product) && !heat::banks.values(heat::Settings));
@@ -148,4 +178,18 @@ int main(){
     assert(tcp.up && stats.valid && !heat::LocalPoll::current(stats,tick));
     assert(count("/state{")==0 && count("/ha/availabilityonline")==0);
     puts("PASS reconnect sends a current sample once, Discovery and stale reconnect send none");
+
+    tcp.stop(0);run();
+    usbCommand("NET?");
+    assert(Serial.previous.find("stage=reconnect ")!=std::string::npos);
+    assert(Serial.line.find("last=connection ")!=std::string::npos && !tcp.up);
+    tick+=15000;run();
+    assert(tcp.up && !strcmp(net.stage,"ready"));
+    WiFi.connected=false;run();run();
+    usbCommand("NET?");
+    assert(Serial.previous.find("stage=wifi ")!=std::string::npos);
+    assert(Serial.line.find("last=wifi ")!=std::string::npos && !tcp.up);
+    WiFi.connected=true;tick+=15000;run();
+    assert(tcp.up && !strcmp(net.stage,"ready"));
+    puts("PASS NET? clears ready on TCP and Wi-Fi loss and recovers after reconnect");
 }

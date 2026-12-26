@@ -11,6 +11,8 @@ git diff --exit-code -- HeaterMonitor/Schema.h HeaterMonitor/Version.h
 
 The checked-in headers are sufficient for a normal build. Regenerate them after editing the registry or the release version and commit the generated files with the changes. Keep live Discovery configurations and session topics out of the repository.
 
+`tests/verify.py` pins a SHA-256 fingerprint of the 297 sorted `(platform, unique_id, default_entity_id)` triples from `eb285f5`. Regenerating headers leaves this independent baseline intact. If a migration changes IDs, review the exact differences and document the migration before updating the fingerprint.
+
 ## Run host tests
 
 Use Python 3.11, Zig 0.14.1 and Arduino-Pico 6.5.0 with the BearSSL sources. Pass the core version directory containing `tools/libbearssl/bearssl` to `--core`. Use `--zig` to specify the compiler path if needed. Run these commands from the repository root.
@@ -25,7 +27,7 @@ The receive-path test uses the bundled coreMQTT sources in vendor/src. The full 
 
 | Test | Coverage |
 | --- | --- |
-| `network` | Real sketch with simulated hardware, USB pairing and signed command subscription, read-only mode and bank reset across Pause and Resume, single sample publication, Discovery and reconnect, DNS and SNTP recovery |
+| `network` | Real sketch with simulated hardware, USB pairing, USB command rejection and persistent polling preferences, Wi-Fi and TCP loss, independent signed command subscriptions, read-only mode and bank reset across Pause and Resume, single sample publication, Discovery and reconnect, DNS and SNTP recovery |
 | `mqtt_input` | Embedded coreMQTT 2.3.1 with a loopback broker, synthetic TCP fragments, independent SUBACK results, timeout, recovery and a poll deadline |
 | `check`, `banks` | CRC, frames, LCD, scheduler, persisted Pause after profile repair, silent flash failures, STOP and reboot after partial writes, 55 state fields, 15 base registers, 11 additional sections and fair bank scheduling during faults or repeated dial changes |
 | `setback`, `availability` | Change and clear after restart, limits, interlocks, timestamp limits, invalid and out-of-range number reset, HA readiness, rejected requests after success and external Setback cancellation at the dial setting |

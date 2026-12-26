@@ -17,9 +17,10 @@ struct Diagnostics {
     uint8_t bytes[capacity]={};
     const char *result="Not tested";
     void begin(unsigned level,unsigned pre){
-        ++seq; total=skipped=0; queued=pre; level0=level;level1=level;
+        // Reader assigns a sequence number only to recorded transactions.
+        seq=0; total=skipped=0; queued=pre; level0=level;level1=level;
         rise=fall=overflow=false; firstUs=-1;durationUs=0;
-        result="Polling";
+        result="Not tested";
     }
     void capture(uint8_t byte,unsigned elapsedUs){
         if(!total)firstUs=int(elapsedUs);
@@ -40,13 +41,8 @@ struct Diagnostics {
           "{\"seq\":%lu,\"cycle\":%lu,\"base\":%u,\"bank\":%u,\"function\":%u,\"words\":%u,\"bytes\":%u,\"skipped\":%u,\"pre\":%u,\"start\":%u,\"end\":%u,"
           "\"rise\":%u,\"fall\":%u,\"overflow\":%u,\"first_us\":%d,\"window_us\":%u,"
           "\"truncated\":%u,\"result\":\"%s\",\"hex\":\"%s\"}",
-          (unsigned long)seq,(unsigned long)cycle,base,bank,function,words?words:(base?7u:8u),total,skipped,queued,level0,level1,unsigned(rise),unsigned(fall),
+          (unsigned long)seq,(unsigned long)cycle,base,bank,function,words,total,skipped,queued,level0,level1,unsigned(rise),unsigned(fall),
           unsigned(overflow),firstUs,durationUs,unsigned(total>capacity),result,hex);
-    }
-    void format(char *dst,size_t n)const{
-        JsonBuffer j{dst,n};
-        append(j);
-        if(!j.left && n)dst[0]=0;
     }
 };
 inline Diagnostics diag;

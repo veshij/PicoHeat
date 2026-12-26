@@ -33,9 +33,9 @@ static bool setLocal(bool on,bool persist){
     }
     return true;
 }
-static char cache[2][17]={};
 
 static void row(int y,const char *str){
+    static char cache[2][17]={};
     char line[17]; snprintf(line,sizeof(line),"%-16.16s",str);
     if(strcmp(cache[y],line)){
         lcd.setCursor(0,y);lcd.print(line);
@@ -55,7 +55,7 @@ static void screen(uint32_t now){
         snprintf(b,sizeof(b),"RX %uB %s",d.total,d.overflow?"FIFO!":d.rise||d.fall?"edges":d.level1?"high":"low");
     }else{
         heat::lcdReading(current,fresh,net.status,a,b);
-        if(current.tank<0 && !reader.armed && !net.remote.running())
+        if(current.tank<0 && !net.remote.running())
             snprintf(b,sizeof(b),"No data %7.7s",net.status);
     }
     row(0,a);row(1,b);
@@ -74,7 +74,7 @@ static void usbCommand(const char *line){
     }else if(!strcmp(line,"PICOHEAT?")){
         Serial.printf("PICOHEAT/2 %s %u %s\n",rp2040.getChipID(),unsigned(timer10.saved),heat::profileFault?"RECOVERY":net.status);
     }else if(!strcmp(line,"STOP")){
-        net.remote.stop("USB stop");reader.stop();reader.error="Stopped";
+        net.remote.stop("USB stop");reader.error="Stopped";
         bool ok=setLocal(false,true);stats.valid=false;current=heat::Reading{};
         stateChanged=true;
         Serial.println(ok?"STOPPED":"FLASH ERROR - UNPLUG INTERFACE");
@@ -97,11 +97,6 @@ static void usbCommand(const char *line){
         Serial.printf("PicoHeat " PICOHEAT_VERSION " up=%lu wifi=%d ip=%s broker=%s wifi_saved=%u broker_saved=%u status=%s build=" PICOHEAT_BUILD " read_only=%u auto=%u boot_auto=%u\n",
                       (unsigned long)millis(),int(WiFi.status()),WiFi.localIP().toString().c_str(),net.brokerHost(),
                       unsigned(cfg.ssid[0]!=0),unsigned(net.brokerStored),net.status,unsigned(net.remote.readsOnly()),unsigned(timer10.enabled),unsigned(timer10.saved));
-    }else if(!strcmp(line,"LCD?")){
-        Serial.printf("LCD|%s|%s|\n",cache[0],cache[1]);
-    }else if(!strcmp(line,"RX?")){
-        static char buf[1024];
-        heat::diag.format(buf,sizeof(buf));Serial.println(buf);
     }else if(!strcmp(line,"READ")){
         Serial.printf("COM %s %d %lu %lu %s %d %d %d %s\n",
                       timer10.enabled?"ACTIVE":reader.locked?"STOPPED":"DISABLED",
@@ -126,16 +121,11 @@ static void usbCommand(const char *line){
         if(temporary)net.remote.restrictToReads();
         else net.remote.end("Local auto");
         Serial.println(temporary?"STARTED":"LOCAL AUTO SAVED");
-    }else if(!strcmp(line,"SAVE COM AUTOSTART")){
-        if(!timer10.enabled||!heat::LocalPoll::current(stats,millis())){
-            Serial.println("VALID REPLY REQUIRED");return;
-        }
-        Serial.println(setLocal(true,true)?"AUTOSTART SAVED":"FLASH ERROR");
     }else if(!strncmp(line,"SAVE ",5)){
         heat::Config candidate{};
         if(!heat::parseConfig(line+5,candidate)||candidate.autostart){Serial.println("INVALID");return;}
         if(!setLocal(false,true)){Serial.println("FLASH ERROR");return;}
-        reader.stop();stats.valid=false;net.offline();
+        stats.valid=false;net.offline();
         if(!heat::saveRecord<0>(EEPROM,candidate)){Serial.println("FLASH ERROR - REBOOT REQUIRED");return;}
         Serial.println("SAVED");Serial.flush();delay(300);rp2040.reboot();
     }else Serial.println("UNKNOWN");

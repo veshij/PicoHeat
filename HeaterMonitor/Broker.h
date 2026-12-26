@@ -16,10 +16,11 @@ struct MqttSubscription {
         return pending!=0;
     }
     const char *state()const{return pending?"pending":granted?"granted":"denied";}
-    void acknowledge(uint16_t id,bool ok){
-        if(!pending || id!=pending)return;
+    bool acknowledge(uint16_t id,bool ok){
+        if(!pending || id!=pending)return false;
         pending=0;
         granted=ok;
+        return true;
     }
 };
 

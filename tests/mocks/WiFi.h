@@ -10,7 +10,8 @@ struct IPAddress {
 struct MockWiFi {
     int calls=0;
     IPAddress localIP(){return {};}
-    int status(){return WL_CONNECTED;}
+    bool connected=true;
+    int status(){return connected?WL_CONNECTED:0;}
     void beginNoBlock(const char*,const char*){}
     void disconnect(){}
     int RSSI(){return -50;}

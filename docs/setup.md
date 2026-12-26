@@ -72,16 +72,23 @@ The USB utility has been tested with a simulator. If a Wi-Fi, broker or pairing 
 
 ## USB commands
 
+Use [the setup utility](../tools/setup_usb.py) for the three provisioning commands. Their arguments contain credentials.
+
 | Command | Effect |
 | --- | --- |
 | `PICOHEAT?`, `INFO` | Show device identity, firmware version, Wi-Fi, broker and polling mode |
+| `SAVE <hex record>` | Save the Wi-Fi profile, pause polling and reboot |
+| `PAIR TEST <hex key>` | Store the pairing key for signed commands |
+| `HA DIRECT <IPv4> <user> <password>` | Store the direct MQTT profile and reboot |
 | `NET?` | Show the MQTT connection stage and Discovery bytes sent |
-| `READ`, `LCD?`, `RX?` | Show current readings, LCD contents or the latest receive diagnostics |
-| `HISTORY?`, `HISTORY 1` | Show journal statistics or read a specific page |
+| `READ` | Show current readings and polling status |
+| `HISTORY?`, `HISTORY <page>` | Show journal statistics or read a specific page |
 | [`START COM READ ONLY`](#temporary-read-only-polling) | Poll without changing the boot preference and block Setback writes until reboot |
-| `LOCAL AUTO 10` | Poll every 10 seconds and enable polling at startup |
+| `LOCAL AUTO 10` | Start polling and save automatic startup immediately, even before the first successful poll |
 | `STOP` | Pause polling, invalidate the current signing challenge, save the pause and flush the partial page to flash |
 | `REBOOT LOCAL` | Flush the buffer and reboot |
+
+For receive diagnostics, use the `raw` and `test/status` [MQTT topics](mqtt.md). The physical LCD continues to show readings during network outages.
 
 Scheduled polls, manual reads, Setback preflight and Setback readback share one counter for the two halves of bank 0. A complete, validated base scan resets it. Three counted failures lock the reader until reboot. The Pico keeps retrying a completely silent scheduled poll without changing the count. A missing second half always counts as a failure. Additional bank reads do not affect the counter.
 

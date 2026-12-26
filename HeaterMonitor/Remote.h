@@ -12,6 +12,7 @@ struct PollStatus {
     bool active,saved,locked;
     unsigned queued;
     uint32_t dropped;
+    bool testGranted;
 };
 
 // A separate USB pairing record lives outside the 1.1 Wi-Fi settings.
@@ -21,7 +22,7 @@ class Remote {
     uint32_t issued=0,started=0,lastPoll=0;
     uint8_t count=0,goal=0;
     char nonce[33]={},ack[33]={};
-    const char *outcome="Ready";
+    const char *outcome="Idle";
     bool paired=false,dirty=true,readOnly=false;
     char control=0;
     void rotate(uint32_t now){
@@ -76,6 +77,7 @@ public:
     bool isPaired()const{return paired;}
     bool running()const{return goal!=0;}
     bool changed()const{return dirty;}
+    void requestReport(){dirty=true;}
     // USB read-only mode is latched for this boot, including network reconnects.
     void restrictToReads(){
         stop("Read only");
@@ -87,7 +89,8 @@ public:
         if(running())return "running";
         if(!poll.active)return "paused";
         if(readOnly)return "read_only";
-        return paired?"ready":"unpaired";
+        if(!paired)return "unpaired";
+        return poll.testGranted?"ready":"unavailable";
     }
     bool canSetback()const{return paired && !readOnly && !control && !running() && !setback.pending;}
     void end(const char *why){goal=0;outcome=why;dirty=true;}
@@ -148,12 +151,12 @@ public:
         if(++count>=goal||locked)goal=0;
     }
     bool describe(char *buf,size_t len,const PollStatus &status){
-        const auto &[active,saved,locked,queued,dropped]=status;
+        const auto &[active,saved,locked,queued,dropped,testGranted]=status;
         uint32_t now=millis();
         if(paired&&(!nonce[0]||now-issued>=7000))rotate(now);
         heat::JsonBuffer j{buf,len};
         j.add("{\"fw\":\"" PICOHEAT_VERSION "\",\"build\":\"" PICOHEAT_BUILD "\",\"auto\":%s,\"boot_auto\":%s,\"queued\":%u,\"dropped\":%lu,\"mode\":\"%s\",\"read_only\":%s,\"nonce\":\"%s\",\"ack\":\"%s\",\"count\":%u,\"result\":\"%s\",\"rx\":",
-                 active?"true":"false",saved?"true":"false",queued,(unsigned long)dropped,mode(status),readOnly?"true":"false",paired?nonce:"",ack,unsigned(count),outcome);
+                 active?"true":"false",saved?"true":"false",queued,(unsigned long)dropped,mode(status),readOnly?"true":"false",paired && testGranted?nonce:"",ack,unsigned(count),outcome);
         heat::diag.append(j);
         j.add("}");
         if(!j.left)return false;

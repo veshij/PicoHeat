@@ -37,7 +37,7 @@ static void check(unsigned setting,unsigned target,unsigned fault,unsigned heat,
     heat::Payload body;
     auto refresh=[&](){
         auto live=heat::LocalPoll::current(stats,tick)?&r:nullptr;
-        assert(ha.refresh(client,body,remote,live,{true,true,false,0,0},true,utc));
+        assert(ha.refresh(client,body,remote,live,{true,true,false,0,0,true},true,utc));
     };
     auto verify=[&](bool set,bool clear){
         assert(client.packets.at(base+"setback/ready")== (set?"online":"offline"));
@@ -67,7 +67,7 @@ static void check(unsigned setting,unsigned target,unsigned fault,unsigned heat,
             auto view=ha;
             locked.restrictToReads();
             locked.resetConnection();
-            assert(view.refresh(client,body,locked,&r,{true,true,false,0,0},false,utc));
+            assert(view.refresh(client,body,locked,&r,{true,true,false,0,0,true},false,utc));
             assert(client.packets.at(view.setAv)=="offline" && client.packets.at(view.clearAv)=="offline");
             assert(!locked.setback.pending && !locked.setback.attempted);
             for(const char *value:{"129.0","PRESS"}){

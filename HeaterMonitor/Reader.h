@@ -172,9 +172,10 @@ public:
         for(unsigned i=0;i<used;i++)link.record(steps[i].d,steps[i].ended);
     }
     const char *error="Disabled";
-    bool armed=false,locked=false;
+    bool locked=false;
+private:
     bool arm(){
-        if(armed||locked)return false;
+        if(locked)return false;
         locked=true;error="PIO error";
         if(!loaded){
             tx=pio_claim_unused_sm(p,false);rx=pio_claim_unused_sm(p,false);
@@ -201,17 +202,15 @@ public:
         pio_sm_set_consecutive_pindirs(p,tx,0,1,true);
         pio_gpio_init(p,1);pio_gpio_init(p,0);
         pio_sm_set_enabled(p,rx,true);pio_sm_set_enabled(p,tx,true);
-        error="Waiting";armed=true;
+        error="Waiting";
         return true;
     }
     void stop(){
-        if(armed){
-            pio_sm_set_enabled(p,tx,false);pio_sm_set_enabled(p,rx,false);
-            gpio_init(0);gpio_init(1);gpio_disable_pulls(0);gpio_disable_pulls(1);
-            armed=false;
-            locked=failures>=3;
-        }
+        pio_sm_set_enabled(p,tx,false);pio_sm_set_enabled(p,rx,false);
+        gpio_init(0);gpio_init(1);gpio_disable_pulls(0);gpio_disable_pulls(1);
+        locked=failures>=3;
     }
+public:
     // Only drive GPIO while performing this bounded transaction. No network
     // or USB command processing until the pins are inputs again.
     bool benchRead(heat::Reading &r,bool scheduled){
