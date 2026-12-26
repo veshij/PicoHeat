@@ -60,7 +60,7 @@ int main(){
         uint16_t product[8]={},settings[3]={};
         Reading reading;
         assert(b.product(product)&&b.settings(settings)&&b.live(reading));
-        const auto permit=direct::allowed(reading,test,product,settings);
+        const auto permit=direct::allowed(reading,product,settings);
         assert(!permit.set&&!permit.clear);
         run(test,b,1000);run(test,b,sb::Clear);
         assert(!b.calls && !test.attempted);

@@ -15,7 +15,11 @@ const uint heat_tx_program=0,heat_rx_program=1;
 int clock_get_hz(int){return 150000000;}
 unsigned heat_tx_program_get_default_config(uint){return 0;}
 unsigned heat_rx_program_get_default_config(uint){return 0;}
-int pio_claim_unused_sm(PIO,bool){return 1;}
+int pio_claim_unused_sm(PIO,bool){
+    // Each simulated reader claims a distinct TX/RX pair.
+    static unsigned next=0;
+    return next++ % 4;
+}
 bool pio_can_add_program(...){return true;}
 uint pio_add_program(...){return 1;}
 void sm_config_set_clkdiv(...){} void sm_config_set_out_pins(...){}
@@ -35,7 +39,7 @@ void gpio_disable_pulls(uint pin){assert(pin<2);pullsOff[pin]=true;}
 void gpio_acknowledge_irq(...){}
 int gpio_get(unsigned){return 0;}
 unsigned pio_sm_get_rx_fifo_level(...){return 0;}
-enum class Fault {None,Silent,SecondMissing,BadCrc,LostEcho,LostReadback};
+enum class Fault {None,Silent,SecondMissing,RxOverflow,BadCrc,LostEcho,LostReadback};
 Fault fault=Fault::None;
 uint8_t q[8],frame[21];
 unsigned pos,n,idx,frames,writes,stallMs;
@@ -76,4 +80,9 @@ void pio_sm_put(PIO,int,uint32_t v){
     frame[n++]=(c>>8)^(fault==Fault::BadCrc);
 }
 bool pio_sm_is_rx_fifo_empty(...){return idx>=n;}
-uint32_t pio_sm_get(...){return uint32_t(frame[idx++]^255)<<24;}
+uint32_t pio_sm_get(PIO p,int sm){
+    // Latch RXSTALL on the last byte of a valid second bank 0 reply.
+    if(fault==Fault::RxOverflow && !q[2] && q[3]==8 && idx+1==n)
+        p->fdebug.bits|=1u<<(PIO_FDEBUG_RXSTALL_LSB+sm);
+    return uint32_t(frame[idx++]^255)<<24;
+}

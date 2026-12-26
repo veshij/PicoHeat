@@ -28,9 +28,8 @@ struct Profile {
 };
 static_assert(Profile::slot+sizeof(Profile)<=768);
 struct Permissions {bool set=false,clear=false;unsigned floor=0,ceiling=0;};
-inline Permissions allowed(const heat::Reading &r,const heat::sb::Session &sb,
-                           const uint16_t *prod,const uint16_t *settings){
-    if(!prod||!settings||sb.pending||heat::sb::productError(prod)||
+inline Permissions allowed(const heat::Reading &r,const uint16_t *prod,const uint16_t *settings){
+    if(!prod||!settings||heat::sb::productError(prod)||
        heat::sb::snapshotError(r,prod,settings))return {};
     unsigned lo=prod[5],hi=prod[4],dial=r.regs[5];
     const bool active=settings[0]!=heat::sb::Clear;

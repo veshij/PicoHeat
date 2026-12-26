@@ -158,16 +158,14 @@ private:
         status="MQ?";stage="reconnect";
         if(now-lastBroker<15000 || !timer.allowHandshake(now))return;
         lastBroker=now;
-        ++attempts;stage="connect";
+        ++attempts;
         if(!mqtt.connect(ip,direct::mqttPort,id,profile.user,profile.password,avail,onMessage,this))return failed("connect");
         online=true;sessionStart=millis();++joins;
-        stage="subscribe";
         if(!testSub.start(mqtt,command) || !mqtt.publish(avail,"offline",true)||!rawSub.start(mqtt,rawTopic)||!ha.start(mqtt)||
            (remote.isPaired() && !setbackSub.start(mqtt,sbCommand))){
             return failed("subscribe");
         }
         outbox.reconnect();
-        stage="loop";
         discovery.newSession(configLink,sessionStart);
     }
 
@@ -175,7 +173,7 @@ private:
         canStart=!locked;
         ha.permission=(discovery.confirmed && !locked && remote.canSetback() &&
                        timer.enabled && heat::LocalPoll::current(st,millis()))
-                      ?direct::allowed(r,remote.setback,heat::banks.values(heat::Product),heat::banks.values(heat::Settings))
+                      ?direct::allowed(r,heat::banks.values(heat::Product),heat::banks.values(heat::Settings))
                       :direct::Permissions{};
         if(!mqtt.loop())return failed("loop");
         if(mqtt.suback){
@@ -193,7 +191,6 @@ private:
 
     void publish(const heat::Stats &st,const heat::Reading &r,const heat::LocalPoll &timer,
                  uint32_t now,bool fresh,bool changed,bool locked){
-        stage="telemetry";
         status="MQ";
         const bool valid=heat::LocalPoll::current(st,millis());
         // One publication per sample, plus the current sample on a new connection.

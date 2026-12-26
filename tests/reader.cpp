@@ -44,7 +44,22 @@ void testDeadline(unsigned desired,unsigned age,unsigned stall,Fault failure=Fau
         assert(!strcmp(session.result,failure==Fault::LostEcho?"Readback only":"Verified"));
     }
 }
+static void testRxOverflow(){
+    Reader reader;
+    heat::Reading r;
+    overrideF=1300;
+    fault=Fault::RxOverflow;
+    assert(!reader.benchRead(r,true) && !reader.locked && pinsReleased());
+    const auto &d=heat::diag;
+    assert(d.overflow && !strcmp(d.result,"FIFO overflow"));
+    assert(d.base==8 && d.total==heat::length(heat::Part::Second) && !heat::crc(d.bytes,d.total));
+    assert(r.tank==-1 && !r.cycle);
+    fault=Fault::None;
+    assert(reader.benchRead(r,true) && !heat::diag.overflow && r.tank==1299 && pinsReleased());
+    puts("PASS RX FIFO overflow rejects a valid frame and clears on the next scan");
+}
 int main(){
+    testRxOverflow();
     for(unsigned v:{1290u,heat::sb::Clear}){
         testDeadline(v,4799,0);
         testDeadline(v,4800,0);
@@ -97,7 +112,7 @@ int main(){
     fault=Fault::Silent;
     for(int i=1;i<=3;i++)assert(!manual.benchRead(r,false)&&pinsReleased()&&manual.locked==(i==3));
     puts("PASS shared scan lockout across polls and preflight, silent manual requests, product failure excluded");
-    for(auto f:{Fault::SecondMissing,Fault::BadCrc}){
+    for(auto f:{Fault::SecondMissing,Fault::RxOverflow,Fault::BadCrc}){
         Reader bad;
         fault=f;
         for(int i=1;i<=3;i++)assert(!bad.benchRead(r,true)&&pinsReleased()&&bad.locked==(i==3));

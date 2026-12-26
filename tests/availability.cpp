@@ -44,7 +44,7 @@ static void check(unsigned setting,unsigned target,unsigned fault,unsigned heat,
         assert(client.packets.at(base+"clear/ready")== (clear?"online":"offline"));
         assert(!remote.setback.pending && !remote.setback.attempted && !remote.setback.confirmed);
     };
-    ha.permission=direct::allowed(r,remote.setback,prod,settings);
+    ha.permission=direct::allowed(r,prod,settings);
     refresh();verify(false,false);
     std::string echo=client.packets.at(ha.ping);
     tick+=1500;refresh();verify(false,false);
@@ -86,9 +86,14 @@ static void check(unsigned setting,unsigned target,unsigned fault,unsigned heat,
         if(target==1310){
             auto &sb=remote.setback;
             send(-5000,"131.0");
-            assert(sb.pending==1310);
+            assert(sb.pending==1310 && !remote.canSetback());
+            // A valid snapshot alone cannot re-enable either control during a request.
+            ha.permission=direct::allowed(r,prod,settings);
+            assert(ha.permission.set && ha.permission.clear);
+            refresh();
+            assert(client.packets.at(ha.setAv)=="offline" && client.packets.at(ha.clearAv)=="offline");
             sb.confirmed=1310;sb.end("Verified");
-            ha.permission=direct::allowed(r,sb,prod,settings);
+            assert(remote.canSetback());
             refresh();
             auto status=[&](const char *part){return client.packets.at(ha.status).find(part)!=std::string::npos;};
             assert(status("\"sb_request\":\"Verified\""));
@@ -113,16 +118,16 @@ static void check(unsigned setting,unsigned target,unsigned fault,unsigned heat,
             assert(strstr(report,"\"owned\":0,"));
             sb.confirmed=1300;
             sb.observe(r,nullptr);assert(!sb.confirmed);
-            ha.permission=direct::allowed(r,sb,prod,settings);
+            ha.permission=direct::allowed(r,prod,settings);
             puts("PASS rejected HA request after Verified, replay, new request and external clear at unchanged target");
         }
         send(-3100,"129.0");
         assert(remote.setback.pending==1290 && tick-remote.setback.acceptedAt==3100);
-        remote.setback.cancel();ha.permission=direct::allowed(r,remote.setback,prod,settings);
+        remote.setback.cancel();ha.permission=direct::allowed(r,prod,settings);
         send(-3100,"129.0");assert(!remote.setback.pending);
         send(2000,"PRESS",true);assert(remote.setback.pending==heat::sb::Clear);
         assert(tick==remote.setback.acceptedAt);
-        remote.setback.cancel();ha.permission=direct::allowed(r,remote.setback,prod,settings);
+        remote.setback.cancel();ha.permission=direct::allowed(r,prod,settings);
     }
     if(target==1300)assert(client.packets.at(base+"setback/state")=="130.0");
     if(target==1300 && expectedSet){
@@ -140,15 +145,15 @@ static void check(unsigned setting,unsigned target,unsigned fault,unsigned heat,
         puts("PASS HA invalid readback and stale sample reset the number, fresh readings restore it");
         r.regs[5]=r.regs[10]=r.target=1600;
         settings[0]=heat::sb::Clear;
-        ha.permission=direct::allowed(r,remote.setback,prod,settings);
+        ha.permission=direct::allowed(r,prod,settings);
         refresh();verify(true,false);
         assert(client.packets.at(ha.number)=="None");
         r.regs[10]=r.target=settings[0]=1290;
-        ha.permission=direct::allowed(r,remote.setback,prod,settings);
+        ha.permission=direct::allowed(r,prod,settings);
         refresh();verify(true,true);
         assert(client.packets.at(ha.number)=="129.0");
         assert(ha.start(client));
-        ha.permission=direct::allowed(r,remote.setback,prod,settings);
+        ha.permission=direct::allowed(r,prod,settings);
         refresh();verify(false,false);
         auto ping=client.packets.at(ha.ping);
         ha.input(ha.ping,(const uint8_t*)ping.data(),ping.size(),0x30,remote,utc);
