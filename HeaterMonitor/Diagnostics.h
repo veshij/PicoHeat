@@ -1,7 +1,7 @@
 #pragma once
 #include <stdint.h>
 #include <stddef.h>
-#include <stdio.h>
+#include "JsonBuffer.h"
 
 namespace heat {
 // Capture the byte stream produced by the PIO, before checking address or CRC.
@@ -26,7 +26,7 @@ struct Diagnostics {
         if(total<capacity)bytes[total]=byte;
         ++total;
     }
-    void format(char *dst,size_t n)const{
+    void append(JsonBuffer &j)const{
         // Only expand the captured bytes when serializing a frame.
         static constexpr char digits[]="0123456789ABCDEF";
         char hex[2*capacity+1];
@@ -36,12 +36,17 @@ struct Diagnostics {
             hex[2*i+1]=digits[bytes[i]&15];
         }
         hex[2*count]=0;
-        snprintf(dst,n,
+        j.add(
           "{\"seq\":%lu,\"cycle\":%lu,\"base\":%u,\"bank\":%u,\"function\":%u,\"words\":%u,\"bytes\":%u,\"skipped\":%u,\"pre\":%u,\"start\":%u,\"end\":%u,"
           "\"rise\":%u,\"fall\":%u,\"overflow\":%u,\"first_us\":%d,\"window_us\":%u,"
           "\"truncated\":%u,\"result\":\"%s\",\"hex\":\"%s\"}",
           (unsigned long)seq,(unsigned long)cycle,base,bank,function,words?words:(base?7u:8u),total,skipped,queued,level0,level1,unsigned(rise),unsigned(fall),
           unsigned(overflow),firstUs,durationUs,unsigned(total>capacity),result,hex);
+    }
+    void format(char *dst,size_t n)const{
+        JsonBuffer j{dst,n};
+        append(j);
+        if(!j.left && n)dst[0]=0;
     }
 };
 inline Diagnostics diag;

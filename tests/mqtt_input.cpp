@@ -1,66 +1,91 @@
-// Exercise the installed PubSubClient with an in-memory TCP adapter.
-#include <cstdio>
-#include <cassert>
-#include <cstring>
-#include <vector>
-#include <string>
-#include "PubSubClient.h"
-#include "../HeaterMonitor/MqttInput.h"
+#include "mocks/BrokerFixture.h"
 #include "../HeaterMonitor/LocalPoll.h"
-
-static uint32_t tick=100;
-extern "C" uint32_t millis(){return tick;}
-struct Mock: Client {
-    bool up=false;
-    std::vector<uint8_t> bytes;
-    size_t pos=0;
-    void feed(std::initializer_list<uint8_t> v){bytes.insert(bytes.end(),v);}
-    int connect(IPAddress,uint16_t) override {
-        bytes.clear();pos=0;up=true;
-        feed({0x20,2,0,0});return 1;
-    }
-    int connect(const char*,uint16_t) override {return connect(IPAddress(),0);}
-    size_t write(uint8_t) override {return 1;}
-    size_t write(const uint8_t*,size_t n) override {return n;}
-    int available() override {return int(bytes.size()-pos);}
-    int read() override {return pos<bytes.size()?bytes[pos++]:-1;}
-    int read(uint8_t *out,size_t n) override {
-        assert(pos+n<=bytes.size());
-        memcpy(out,bytes.data()+pos,n);pos+=n;return int(n);
-    }
-    int peek() override {return -1;}
-    void flush() override {}
-    void stop() override {up=false;}
-    uint8_t connected() override {return up;}
-    operator bool() override {return up;}
-};
 static unsigned delivered=0;
-static void cb(char*topic,uint8_t*body,unsigned n){
+static int flags=-1;
+static void cb(const char *topic,const uint8_t *body,unsigned n,int header){
     assert(!strcmp(topic,"demo"));
     assert((n==2&&!memcmp(body,"OK",2)) || (n==150&&body[149]=='z'));
+    flags=header;
     ++delivered;
 }
-int main(){
-    MqttInput<Mock,2432> socket;
-    PubSubClient client(IPAddress(127,0,0,1),1883,cb,socket);
-    client.setKeepAlive(30);client.setSocketTimeout(4);client.setBufferSize(2432);
-    assert(client.connect("local"));
-    CommandSubscription set,clear;
-    assert(socket.subscribeCommand(client,"demo/set",set) && set.pending==2);
-    std::string topic(130,'x');
-    assert(socket.subscribeCommand(client,topic.c_str(),clear) && clear.pending==3);
-    auto pump=[&](){
-        socket.beginDispatch();
-        assert(client.loop());
-        set.acknowledge(socket.suback,socket.granted);
-        clear.acknowledge(socket.suback,socket.granted);
+// A test-only pipe adapter. Python relays actual TCP traffic on loopback.
+// Cap reads at three bytes to fragment the CONNACK and subsequent responses.
+#ifdef _WIN32
+#include <io.h>
+#include <fcntl.h>
+#endif
+struct Pipe:TestTcp {
+    int connect(int,uint16_t){up=true;return 1;}
+    int available(){return 1;}
+    size_t write(const uint8_t *p,size_t n){
+        fprintf(stdout,"W %zu\n",n);
+        size_t sent=fwrite(p,1,n,stdout);
+        fflush(stdout);
+        return sent;
+    }
+    int read(uint8_t *p,size_t n){
+        n=std::min(n,size_t(3));
+        fprintf(stdout,"R %zu\n",n);fflush(stdout);
+        int count=fgetc(stdin);
+        if(count<=0 || size_t(count)>n)return -1;
+        return fread(p,1,count,stdin)==size_t(count)?count:-1;
+    }
+};
+static int loopback(){
+#ifdef _WIN32
+    _setmode(_fileno(stdout),_O_BINARY);
+    _setmode(_fileno(stdin),_O_BINARY);
+#endif
+    uint8_t input[2432];
+    Broker<Pipe> client{input};
+    assert(client.connect(0,1883,"full-core","fixture","fictional","demo/avail",cb));
+    const auto id=client.subscribe("demo");
+    assert(id);
+    for(int i=0;i<8 && !client.suback;i++)assert(client.loop());
+    assert(client.suback==id && client.granted);
+    assert(client.publish("demo","OK",false));
+    for(int i=0;i<16 && !delivered;i++)assert(client.loop());
+    assert(delivered==1 && flags==0x30);
+    assert(client.publish("demo/log","page",false,0x8001));
+    for(int i=0;i<8 && !client.puback;i++)assert(client.loop());
+    assert(client.puback==0x8001);
+    client.disconnect();
+    return 0;
+}
+int main(int argc,char **argv){
+    if(argc==2 && !strcmp(argv[1],"--pipe"))return loopback();
+    uint8_t input[2432];
+    TestBroker client{input};
+    auto &socket=client.tcp;
+    auto startSession=[&](){
+        assert(client.connect(0,1883,"local","user","pwd","demo/avail",cb));
+        assert(socket.wire[0]==0x10 && uint8_t(socket.wire[9])==0xee);
+        assert(socket.wire.find("offline")!=std::string::npos);
+        socket.wire.clear();
     };
-    socket.feed({0x90,3,0,2});pump();
-    assert(!set.granted && set.pending==2);
-    socket.feed({0x80,0x90,3,0,3,0});pump();
-    assert(!set.pending && !set.granted && !clear.granted);
-    pump();assert(!set.granted && clear.granted && !clear.pending);
-    puts("PASS PubSubClient SUBACK IDs, fragmented refusal, independent grant and long topic");
+    socket.limit=1;
+    startSession();
+    socket.limit=4096;
+    MqttSubscription raw;
+    assert(raw.start(client,"demo/raw") && raw.pending==1 && !strcmp(raw.state(),"pending"));
+    std::string topic(130,'x');
+    assert(client.subscribe(topic.c_str())==2);
+    socket.feed({0x90,3,0,1});assert(client.loop()&&!client.suback);
+    socket.feed({0x80,0x90,3,0,2,0});
+    assert(client.loop()&&client.suback==1&&!client.granted);
+    raw.acknowledge(client.suback,client.granted);
+    assert(!strcmp(raw.state(),"denied"));
+    assert(client.loop()&&client.suback==2&&client.granted);
+    raw.acknowledge(client.suback,client.granted);
+    raw.acknowledge(1,true);
+    assert(!strcmp(raw.state(),"denied"));
+    assert(raw.start(client,"demo/raw") && raw.pending==3);
+    socket.feed({0x90,3,0,3,0});
+    assert(client.loop() && client.suback==3);
+    raw.acknowledge(client.suback,client.granted);
+    assert(!strcmp(raw.state(),"granted"));
+    puts("PASS raw subscription refusal, unrelated SUBACK, duplicate and recovery");
+    puts("PASS coreMQTT CONNECT with will, SUBACK IDs, fragmented refusal, independent grant and long topic");
     heat::LocalPoll timer;timer.set(true,tick);timer.started(tick);
     auto start=tick;
     unsigned polls=0;
@@ -69,13 +94,10 @@ int main(){
         if(i==0)socket.feed({0x30,8});
         if(i==3000)socket.feed({0,4});
         if(timer.due(tick)){assert(i==10000);++polls;timer.started(tick);}
-        if(socket.up){
-            assert(client.loop());
-            if(socket.inputFailed()){assert(i==4000);socket.stop();}
-        }
+        if(socket.up && !client.loop()){assert(i==4000);client.stop();}
     }
     assert(!socket.up&&!delivered&&polls==1);
-    socket.newStream();assert(client.connect("local"));
+    startSession();
     socket.feed({0x30,8,0,4,'d'});assert(client.loop()&&!delivered);
     tick+=3999;
     socket.feed({'e','m','o','O','K',0x30,8,0,4,'d','e','m','o','O','K'});
@@ -84,18 +106,58 @@ int main(){
     socket.feed({0x30,0x9c});assert(client.loop()&&delivered==2);
     socket.feed({1,0,4,'d','e','m','o'});
     socket.bytes.insert(socket.bytes.end(),150,'z');
-    assert(client.loop()&&delivered==3);
-    assert(socket.header==0x30 && !socket.puback);
-    socket.beginDispatch();
-    socket.feed({0x40,2,0x80});assert(client.loop());
-    assert(socket.header==-1 && socket.puback==0);
-    socket.feed({1,0x30,8,0,4,'d','e','m','o','O','K'});
-    assert(client.loop()&&socket.header==0x40&&socket.puback==0x8001);
-    socket.beginDispatch();
-    assert(client.loop()&&delivered==4&&socket.header==0x30&&!socket.puback);
-    socket.beginDispatch();assert(client.loop()&&socket.header==-1&&!socket.puback);
-    tick=0xffffff00u;socket.feed({0x30});assert(!socket.available());
-    tick+=4000;assert(!socket.available()&&socket.inputFailed());
-    socket.newStream();socket.feed({0x30,0xff,0x7f});assert(!socket.available()&&socket.inputFailed());
-    puts("PASS PubSubClient fragmented stream, packet deadline, poll at 10 s, reconnect, multiple packets and rollover");
+    assert(client.loop()&&delivered==3 && flags==0x30 && !client.puback);
+    const auto writes=socket.writes;
+    assert(client.publish("demo/history","{}",false,0x8001));
+    assert(socket.writes==writes+1);
+    socket.feed({0x40,2,0x80});assert(client.loop()&&!client.puback);
+    socket.feed({1,0x31,8,0,4,'d','e','m','o','O','K'});
+    assert(client.loop()&&client.puback==0x8001);
+    assert(client.loop()&&delivered==4&&flags==0x31&&!client.puback);
+    socket.feed({0x3a,10,0,4,'d','e','m','o',0,7,'O','K'});
+    assert(client.loop()&&delivered==5&&flags==0x3a);
+    assert(socket.wire.substr(socket.wire.size()-4)==std::string("\x40\x02\x00\x07",4));
+    tick=0xffffff00u;socket.feed({0x30});assert(client.loop());
+    tick+=4000;assert(!client.loop());
+    startSession();socket.feed({0x30,0xff,0x7f});assert(!client.loop());
+    puts("PASS coreMQTT fragmented stream, deadline, 10 s poll, reconnect, flags, ACK, oversize and rollover");
+    startSession();
+    tick+=30001;assert(client.loop() && socket.wire==std::string("\xc0\x00",2));
+    socket.feed({0xd0,0});assert(client.loop());
+    tick+=30001;assert(client.loop());
+    tick+=5001;assert(!client.loop()&&client.state()==MQTTKeepAliveTimeout);
+    startSession();socket.feed({0x30,8,0,4,'d',0,'m','o','O','K'});
+    assert(!client.loop()&&delivered==5);
+    startSession();socket.feed({0x40,2,0x80,1});
+    assert(!client.loop() && !client.puback);
+    startSession();client.disconnect();
+    assert(!socket.up && socket.wire==std::string("\xe0\x00",2));
+    startSession();
+    socket.feed({0x90,3,0,1,0,0x90,3,0,2,0,0x30,8,0,4});
+    assert(client.loop() && client.suback==1);
+    tick+=3000;
+    assert(client.loop() && client.suback==2);
+    socket.feed({'d','e','m','o','O','K'});
+    tick+=1000;
+    assert(!client.loop() && delivered==5);
+    puts("PASS coalesced acknowledgements do not extend a partial packet deadline");
+    startSession();
+    assert(client.publish("demo/log","page",false,0x8001));
+    socket.feed({0x90,3,0,1,0,0x40,2,0x80,1});
+    assert(client.loop() && client.suback==1 && !client.puback);
+    tick+=5000;
+    assert(client.loop() && client.puback==0x8001);
+    assert(client.loop() && !client.puback);
+    puts("PASS a complete queued PUBACK survives a five-second application stall");
+    // Never spend the main packet deadline in a second CONNECT.
+    socket.feed({0x90,3,0,5,0,0x30,8,0,4,'d'});
+    assert(client.loop() && client.suback==5 && client.inputPending());
+    assert(client.loop() && client.inputPending());
+    tick+=10;
+    socket.feed({'e','m','o','O','K'});
+    assert(client.loop() && delivered==6 && !client.inputPending());
+    puts("PASS Discovery handshake waits for coalesced tail and incomplete MQTT input");
+    socket.connack={0x20};
+    assert(!client.connect(0,1883,"local","user","pwd")&&!socket.up);
+    puts("PASS keepalive, timeout, null topic byte, unexpected PUBACK, disconnect and partial CONNACK");
 }

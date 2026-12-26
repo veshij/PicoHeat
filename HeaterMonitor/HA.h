@@ -1,12 +1,12 @@
 #pragma once
 #include "Direct.h"
-#include "MqttInput.h"
+#include "Broker.h"
 #include "DiscoveryStream.h"
 #include "Remote.h"
 #include "HistoryLink.h"
 
 struct HA {
-    CommandSubscription setSub,clearSub;
+    MqttSubscription setSub,clearSub;
     direct::Gate gate;
     direct::Permissions permission{};
     char session[33]={},config[110]={},set[125]={},clear[125]={},ping[112]={},base[80]={};
@@ -26,15 +26,15 @@ struct HA {
         snprintf(number,sizeof(number),"%s/setback/state",base);
         snprintf(status,sizeof(status),"%s/status",base);
     }
-    template<class Stream> bool start(PubSubClient &client,Stream &stream){
+    template<class Client> bool start(Client &client){
         reset();
         for(unsigned j=0;j<4;j++)snprintf(session+8*j,9,"%08lx",(unsigned long)get_rand_32());
         snprintf(set,sizeof(set),"%s/%s/setback/set",base,session);
         snprintf(clear,sizeof(clear),"%s/%s/clear/set",base,session);
         snprintf(ping,sizeof(ping),"%s/%s/ping",base,session);
-        return stream.subscribeCommand(client,set,setSub) &&
-               stream.subscribeCommand(client,clear,clearSub) &&
-               client.subscribe(ping,0) && client.subscribe("homeassistant/status",0);
+        return setSub.start(client,set) &&
+               clearSub.start(client,clear) &&
+               client.subscribe(ping) && client.subscribe("homeassistant/status");
     }
     void acknowledge(uint16_t id,bool granted){
         setSub.acknowledge(id,granted);
@@ -52,8 +52,7 @@ struct HA {
         }
         bool release=!strcmp(topic,clear);
         if(!release && strcmp(topic,set))return;
-        if(!(release?clearSub:setSub).granted || !remote.isPaired() ||
-           remote.running() || remote.setback.pending)permission={};
+        if(!(release?clearSub:setSub).granted || !remote.canSetback())permission={};
         const auto previous=gate.last;
         unsigned value=gate.accept(p,n,release,header,now,permission,utcMs);
         if(previous==gate.last)return; // Ignore duplicates and invalid packets.
@@ -68,7 +67,7 @@ struct HA {
         remote.setback.receive(value,latest,now-age,true);
         permission={};
     }
-    bool refresh(PubSubClient &client,Remote &remote,const heat::Reading *live,
+    template<class Client> bool refresh(Client &client,heat::Payload &json,Remote &remote,const heat::Reading *live,
                  const PollStatus &poll,bool force,uint64_t utcMs){
         const auto &[active,saved,locked,queued,dropped]=poll;
         uint32_t now=millis();
@@ -77,7 +76,7 @@ struct HA {
             if(!client.publish(ping,gate.token,false))return false;
         }
         const auto &s=remote.setback;
-        const bool enabled=live && utcMs>=direct::Gate::earliestUtc && gate.ready(now)&&!remote.running()&&!locked;
+        const bool enabled=live && utcMs>=direct::Gate::earliestUtc && gate.ready(now)&&remote.canSetback()&&!locked;
         int flags=(enabled && setSub.granted && permission.set?1:0) |
                   (enabled && clearSub.granted && permission.clear?2:0);
         if(!force && flags==prev && now-lastDisplay<3000)return true;
@@ -86,7 +85,6 @@ struct HA {
         if(live && s.confirmed && s.confirmed==live->regs[10])snprintf(owned,sizeof(owned),"%.1f",s.confirmed/10.0);
         if(s.readback>0 && s.readback!=heat::sb::Clear)snprintf(rb,sizeof(rb),"%.1f",s.readback/10.0);
         const char *response=rejected?"Rejected":!latest[0]?"Idle":strcmp(latest,s.ticket)?"See Pico status":s.result;
-        static char json[650];
         int k=snprintf(json,sizeof(json),
             "{\"auto\":\"%s\",\"boot_auto\":\"%s\",\"queued\":%u,\"dropped\":%lu,"
             "\"mode\":\"%s\",\"rx\":\"%s\",\"first_us\":%d,\"window_us\":%u,\"bytes\":%u,"

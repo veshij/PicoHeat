@@ -121,21 +121,22 @@ public:
         if(head>0xffff0000u){fail();return;}
         const unsigned pos=physical(head);
         if(pos%16==0){
-            // Never erase the current partial sector. Victims are one full lap old.
+            bool used=false;
+            for(unsigned i=0;i<16;i++)used|=!blank(disk.at(pos+i));
+            const bool erased=!used || disk.erase(pos/16);
+            // A failed erase may leave some or all of the old pages intact.
             if(head>slots){
-                uint32_t end=head-slots+15;
-                while(tail<end){
-                    unsigned lost=sizes[index(tail++)];
-                    overwritten+=lost;pending-=lost;
-                }
-                for(unsigned i=index(head);i<index(head)+15;i++){
-                    stored-=sizes[i];sizes[i]=0;
+                for(uint32_t seq=head-slots;seq<head-slots+15;++seq){
+                    auto &count=sizes[index(seq)];
+                    Page old;
+                    if(!count || (!erased && read(seq,old)))continue;
+                    stored-=count;
+                    if(seq>=tail){overwritten+=count;pending-=count;}
+                    count=0;
                 }
                 skip();
             }
-            bool used=false;
-            for(unsigned i=0;i<16;i++)used|=!blank(disk.at(pos+i));
-            if(used && !disk.erase(pos/16)){fail();return;}
+            if(!erased){fail();return;}
         }
         building.magic=Data;building.seq=head;building.hi=hi;building.lo=lo;building.epoch=epoch;
         if(!write(pos,building)){fail();return;}

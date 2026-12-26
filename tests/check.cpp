@@ -94,6 +94,9 @@ int main(int argc,char**argv){
     assert(capture.firstUs==2700 && capture.total==260);
     char out[864];
     capture.format(out,sizeof(out));
+    char small[8]="stale";
+    capture.format(small,sizeof(small));
+    assert(!small[0]);
     const char *hex=strstr(out,"\"hex\":\"");
     assert(hex && !strncmp(hex+7,"000102",6));
     assert(!strcmp(hex+7+508,"FEFF\"}"));

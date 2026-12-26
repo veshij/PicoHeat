@@ -1,0 +1,3 @@
+#pragma once
+#define MQTT_SEND_TIMEOUT_MS 1800U
+#define MQTT_PINGRESP_TIMEOUT_MS 5000U

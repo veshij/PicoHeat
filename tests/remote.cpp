@@ -58,8 +58,16 @@ int main(){
     storage();
     Remote r;
     char buf[1280];
+    const PollStatus state{true,true,false,0,0};
+    assert(r.describe(buf,sizeof(buf),state));
+    const size_t written=strlen(buf);
+    assert(written && buf[written-1]=='}');
+    assert(r.describe(buf,written+1,state));
+    assert(!r.describe(buf,written,state));
+    assert(!r.describe(buf,1,state));
+    assert(!r.describe(buf,0,state));
     auto report=[&](){
-        r.describe(buf,sizeof(buf),{true,true,false,0,0});
+        assert(r.describe(buf,sizeof(buf),{true,true,false,0,0}));
         assert(r.describeSetback(buf,512,false));
         puts(buf);
     };
@@ -97,4 +105,17 @@ int main(){
     send(2);assert(r.setback.pending==heat::sb::Clear);
     r.resetConnection();assert(!r.setback.pending);report();
     tick=10001;send(3);assert(!r.setback.pending);
+    r.setback.pending=1200;
+    r.restrictToReads();
+    assert(!r.setback.pending);
+    for(int i=0;i<2;i++){
+        r.resetConnection();
+        assert(r.describe(buf,sizeof(buf),state) && !r.canSetback());
+        assert(r.describeSetback(buf,512,false) && strstr(buf,"\"challenge\":\"\""));
+        uint8_t signedFrame[101];
+        assert(fread(signedFrame,1,101,stdin)==101);
+        r.receive(signedFrame,101,true,true);
+        assert(!r.setback.pending && !strcmp(r.setback.result,"Unavailable"));
+        assert(!memcmp(r.setback.ticket,signedFrame+5,32));
+    }
 }

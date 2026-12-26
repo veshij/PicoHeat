@@ -44,17 +44,14 @@ public:
             return mqtt.publish(topic,lastFrame,false);
         }
         const Entry &e=entries[head];
-        auto &buf=lastFrame;
-        int n=snprintf(buf,sizeof(buf),
+        JsonBuffer j{lastFrame,sizeof(lastFrame)};
+        j.add(
             "{\"fw\":\"" PICOHEAT_VERSION "\",\"boot\":\"%s\",\"uptime_ms\":%llu,\"age_ms\":%llu,"
             "\"dropped\":%lu,\"rx\":",boot,(unsigned long long)(e.doneUs/1000),
             (unsigned long long)((nowUs-e.doneUs)/1000),(unsigned long)missed);
-        if(n<=0||size_t(n)>=sizeof(buf)-2)return false;
-        e.rx.format(buf+n,sizeof(buf)-n-1);
-        size_t k=strlen(buf);
-        if(k<=size_t(n)||buf[k-1]!='}')return false;
-        buf[k]='}';buf[k+1]=0;
-        if(!mqtt.publish(topic,buf,false))return false;
+        e.rx.append(j);
+        j.add("}");
+        if(!j.left || !mqtt.publish(topic,lastFrame,false))return false;
         waiting=true;sentAt=ms;
         return true;
     }

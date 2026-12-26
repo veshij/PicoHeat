@@ -19,11 +19,14 @@ def control(verb):
     return raw+hmac.digest(key,raw,'sha256').hex().encode()
 data=b''.join(command(v,n) for v,n in zip(('S1100','S1100','C0000','C0000'),nonces))
 data+=b''.join(control(v) for v in 'L30')
+for i,verb in ((17,'S1100'),(21,'C0000')):
+    data+=command(verb,''.join(f'{j:08x}' for j in range(i,i+4)))
 r=subprocess.run([sys.argv[1]],input=data,capture_output=True,timeout=5)
 assert not r.returncode,(r.returncode,r.stderr)
 parsed=[parse_report(s,key) for s in r.stdout.splitlines()]
 assert [x['challenge'] for x in parsed]==nonces
 assert [x['id'] for x in parsed]==['',nonces[0],nonces[1],nonces[2]]
+print('PASS USB read-only denies freshly signed change and clear after reconnect')
 print('PASS USB STOP cancels old requests, fresh challenge works, disconnect preserves pause')
 print('PASS verified pairing, Wi-Fi and broker storage, silent writes, profile lockout and reboot')
 print('PASS firmware handler + BearSSL vs Python HMAC, duplicate / altered / wrong topic / reconnect / expiry, signed status')

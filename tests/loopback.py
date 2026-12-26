@@ -89,7 +89,32 @@ def check_archive():
         db.close()
     print('PASS SQLite migration, signed values, modes, mixed-case view, custom trigger and original samples')
 
+def check_client(port):
+    # Only forward bytes. The firmware adapter builds and consumes the MQTT packets.
+    with socket.create_connection(('127.0.0.1',port),timeout=4) as sock:
+        child=subprocess.Popen([sys.argv[3],'--pipe'],stdin=subprocess.PIPE,stdout=subprocess.PIPE)
+        try:
+            sent=[]
+            while line:=child.stdout.readline():
+                op,n=line.split()
+                n=int(n)
+                if op==b'W':
+                    data=exact(child.stdout.read,n)
+                    sent.append(data[0])
+                    sock.sendall(data)
+                else:
+                    assert op==b'R' and 0<n<=3
+                    data=sock.recv(n)
+                    child.stdin.write(bytes([len(data)])+data)
+                    child.stdin.flush()
+            assert child.wait(timeout=4)==0
+            assert sent==[0x10,0x82,0x30,0x32,0xe0],sent
+        finally:
+            if child.poll() is None:child.kill()
+            child.communicate(timeout=4)
+    print('PASS full coreMQTT CONNECT, SUBACK, QoS 0 echo, QoS 1 PUBACK and DISCONNECT via loopback')
 def check(port):
+    check_client(port)
     check_qos()
     check_archive()
     # An interrupted Discovery connection must not close the state stream.

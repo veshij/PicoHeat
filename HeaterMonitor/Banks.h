@@ -87,8 +87,16 @@ class Banks {
     uint16_t staging[32]={};
     unsigned pending=(1u<<Regions)-1,active=Regions,offset=0,tries=0,prev=0,next=0;
     uint32_t startCycle=0,period=0;
-    bool initialized=false;
-    unsigned refresh=0;
+    bool initialized=false,wasRefresh=false;
+    unsigned refresh=0,nextRefresh=Product;
+    // Both queues select whole blocks in round-robin order.
+    static unsigned take(unsigned &queue,unsigned &cursor){
+        while(!(queue&(1u<<cursor)))cursor=(cursor+1)%Regions;
+        const unsigned id=cursor;
+        queue&=~(1u<<id);
+        cursor=(cursor+1)%Regions;
+        return id;
+    }
     uint16_t lastDial=0,lastTarget=0;
 public:
     const uint16_t *values(unsigned i)const{
@@ -121,15 +129,10 @@ public:
         if(unsigned(r.problems)&~prev)pending|=(1u<<Major)|(1u<<Minor);
         prev=r.problems;
         if(active==Regions){
-            if(refresh){
-                active=refresh&(1u<<Product)?Product:Settings;
-                refresh&=~(1u<<active);
-            }else{
-                if(!pending)return false;
-                while(!(pending&(1u<<next)))next=(next+1)%Regions;
-                active=next;next=(active+1)%Regions;
-            }
-            pending&=~(1u<<active);
+            // Alternate with an ordinary block when control values keep changing.
+            if(!refresh && !pending)return false;
+            wasRefresh=refresh && (!pending || !wasRefresh);
+            active=wasRefresh?take(refresh,nextRefresh):take(pending,next);
             offset=tries=0;
             startCycle=r.cycle;
         }
@@ -181,9 +184,9 @@ public:
         return j.left!=0;
     }
     template<class Client>
-    bool publishOne(Client &mqtt,const char *id,const char *boot,uint64_t now){
+    bool publishOne(Client &mqtt,Payload &body,const char *id,const char *boot,uint64_t now){
         for(unsigned i=0;i<Regions;i++)if(samples[i].dirty){
-            char topic[100];static char body[2048];
+            char topic[100];
             snprintf(topic,sizeof(topic),"picoheat/%s/bank/%s",id,regions[i].path);
             if(!format(i,boot,now,body,sizeof(body))||!mqtt.publish(topic,body,false))return false;
             samples[i].dirty=false;break;

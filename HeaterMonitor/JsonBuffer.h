@@ -4,6 +4,9 @@
 
 // Append to caller-owned storage. Zero space marks a failed serialization.
 namespace heat {
+// Scratch space for one synchronous MQTT publication. Callers retain
+// separate storage for messages that must survive the current call.
+using Payload = char[2048];
 struct JsonBuffer {
     char *p;size_t left;
     void add(const char *fmt,...){

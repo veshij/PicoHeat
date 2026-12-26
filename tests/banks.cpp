@@ -36,7 +36,38 @@ static void recovery(){
     for(unsigned i=0;i<21;i++)assert(b.values(Problem)[i]==42);
     fprintf(stderr,"PASS bank 6 retry from offset zero after two lost replies, no exception loop\n");
 }
+static void changingDial(unsigned interval,bool productFails){
+    Banks b;
+    Reading r{};r.problems=0;
+    unsigned settings=0,products=0;
+    for(unsigned i=1;i<=360;i++){
+        r.cycle=i;
+        r.regs[5]=r.regs[10]=1310+(i%2);
+        const auto now=i*interval;
+        b.refreshControl(now,r);
+        assert(b.select(now,r));
+        if(b.bank()==1)++settings;
+        if(b.bank()==3 && productFails){
+            ++products;
+            b.finish(false,"Exception",2,i,now);
+            continue;
+        }
+        uint8_t frame[21]={127,4,uint8_t(b.words()*2)};
+        unsigned n=3+frame[2],sum=crc(frame,n);
+        frame[n]=sum;frame[n+1]=sum>>8;
+        assert(b.accept(frame,n+2));
+        b.finish(true,"OK",0,i,now);
+        if(i==50 && !productFails)for(unsigned id=0;id<Regions;id++)assert(b.values(id));
+    }
+    for(unsigned id=Settings;id<Regions;id++)assert(b.values(id));
+    if(productFails)assert(products>50 && settings>50);
+    else assert(settings>180 && settings<335);
+    fprintf(stderr,"PASS 360 dial changes at %u ms, %u Product failures, %u settings reads\n",interval,products,settings);
+}
 int main(){
+    changingDial(10000,false);
+    changingDial(40000,true);
+    heat::Payload body;
     recovery();
     const int sizes[]={15,3,6,8,128,6,21,21};
     bool seen[8][128]={};
@@ -70,7 +101,7 @@ int main(){
         p[3]^=1;assert(!banks.accept(p,z+2));p[3]^=1;
         assert(banks.accept(p,z+2));
         banks.finish(true,"OK",0,t,t*10000);
-        assert(banks.publishOne(out,"test",boot,t*10000+1));
+        assert(banks.publishOne(out,body,"test",boot,t*10000+1));
         if(t==3||t==4)assert(out.n==2);
     }
     assert(out.n==Regions);

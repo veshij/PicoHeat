@@ -1,7 +1,7 @@
 // PicoHeat COM | Bench only. Direct Home Assistant MQTT.
 #include <Arduino.h>
 #include <WiFi.h>
-#include <PubSubClient.h>
+#include <core_mqtt.h>
 #include <LiquidCrystal.h>
 #include <EEPROM.h>
 #include "Version.h"
@@ -107,8 +107,9 @@ static void usbCommand(const char *line){
         else if(heat::profileFault){net.offline();Serial.println("FLASH ERROR - REBOOT REQUIRED");}
         else Serial.println("PAIR FAILED");
     }else if(!strcmp(line,"START COM READ ONLY")){
-        if(net.remote.running()){Serial.println("BUSY OR LOCKED");return;}
-        Serial.println(setLocal(true,false)?"STARTED":"BUSY OR LOCKED");
+        if(net.remote.running() || !setLocal(true,false)){Serial.println("BUSY OR LOCKED");return;}
+        net.remote.restrictToReads();
+        Serial.println("STARTED");
     }else if(!strcmp(line,"LOCAL AUTO 10")){
         if(reader.locked||net.remote.running()){Serial.println("BUSY OR LOCKED");return;}
         bool ok=setLocal(true,true);

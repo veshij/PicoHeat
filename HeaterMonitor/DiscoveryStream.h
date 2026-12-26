@@ -1,4 +1,5 @@
 #pragma once
+#include "PublishHeader.h"
 #include <stdint.h>
 #include <string.h>
 #include "Schema.h"
@@ -47,25 +48,19 @@ struct DiscoveryJob {
             if(!n||n>160||!*id||strlen(id)>39||strlen(session)!=32)
                 return fail(link,now,"format");
             if(!link.open())return fail(link,now,"connect");
-            uint32_t left=4+n+sizeof(schema)-1+ids*(strlen(id)-1)+sessions*31;
-            used=0;
-            chunk[used++]=0x33;
-            do{
-                uint8_t b=left&127;left>>=7;
-                chunk[used++]=b|(left?128:0);
-            }while(left);
-            chunk[used++]=uint8_t(n>>8);chunk[used++]=uint8_t(n);
-            memcpy(chunk+used,topic,n);used+=n;
-            chunk[used++]=0;chunk[used++]=1;
+            const size_t length=sizeof(schema)-1+ids*(strlen(id)-1)+sessions*31;
+            used=wire::publishHeader(chunk,sizeof(chunk),topic,length,1,true);
+            if(!used)return fail(link,now,"format");
             offset=sub=ackPos=0;
             mark=progress=now;phase=Sending;
             return;
         }
-        if(!link.connected())return fail(link,now,"closed");
+        auto &tcp=link.stream();
+        if(!tcp.connected())return fail(link,now,"closed");
         if(phase==Ack){
             static constexpr uint8_t ack[]={0x40,2,0,1};
-            while(ackPos<sizeof(ack) && link.available()){
-                if(link.read()!=ack[ackPos++])return fail(link,now,"bad_ack");
+            while(ackPos<sizeof(ack) && tcp.available()){
+                if(tcp.read()!=ack[ackPos++])return fail(link,now,"bad_ack");
             }
             if(ackPos==sizeof(ack)){
                 link.close();confirmed=true;++completed;phase=Idle;
@@ -73,7 +68,7 @@ struct DiscoveryJob {
             return;
         }
         if(now-mark>=60000 || now-progress>=10000)return fail(link,now,"stalled");
-        const int room=link.room();
+        const int room=tcp.availableForWrite();
         if(room<=0)return;
         while(used<sizeof(chunk) && schema[offset]){
             const char c=schema[offset];
@@ -84,7 +79,7 @@ struct DiscoveryJob {
             }else{chunk[used++]=c;++offset;}
         }
         if(size_t(room)<used)return;
-        const size_t wrote=link.write(chunk,used);
+        const size_t wrote=tcp.write(chunk,used);
         sent+=wrote;
         if(wrote!=used)return fail(link,now,"short_write");
         progress=now;used=0;

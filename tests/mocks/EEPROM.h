@@ -5,6 +5,7 @@
 // Separate cache and durable bytes, like the Arduino-Pico EEPROM driver.
 extern "C" { inline uint8_t _EEPROM_start[768]={}; }
 struct Memory {
+    void begin(unsigned){reboot();}
     uint8_t ram[768]={};
     unsigned writes=0;
     bool ok=true,skip=false,damage=false,dirty=false;

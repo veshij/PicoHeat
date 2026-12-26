@@ -31,21 +31,24 @@ struct Uploader {
         delayedAt=now;delayed=true;
         backoff=!backoff?60000u:backoff>=480000u?900000u:backoff*2;
     }
-    // A new TCP session invalidates outstanding ACKs but keeps the retry delay.
-    void reconnect(){waiting=false;started=false;}
+    // Charge a lost in-flight page once, starting at disconnect, not next login.
+    void disconnected(uint32_t now){
+        if(waiting && !delayed)defer(now);
+        waiting=started=false;
+    }
     template<class Store> void received(Store &s,unsigned id){
         if(waiting && id==packet){
             s.acknowledge(seq);waiting=false;delayed=false;backoff=0;
         }
     }
-    template<class Store,class Socket>
-    bool pump(Store &s,Socket &socket,const char *topic,uint32_t now){
+    template<class Store,class Client>
+    bool pump(Store &s,Client &client,heat::Payload &body,const char *topic,uint32_t now){
         if(!s.active())return true;
         if(delayed){
             if(uint32_t(now-delayedAt)<backoff)return true;
-            delayed=false;
-            // No ACK even after the grace period. Retire this session before retry.
+            // Keep the delay marked until disconnect so it is not charged twice.
             if(waiting)return false;
+            delayed=false;
         }
         if(waiting){
             // Accept late ACKs and keep live telemetry running during backoff.
@@ -55,20 +58,9 @@ struct Uploader {
         if(!s.pending || (started && uint32_t(now-sent)<100))return true;
         Page p;
         if(!s.peek(p))return true;
-        size_t n=strlen(topic);
-        if(!n||n>100)return false;
-        static uint8_t bytes[1536];
-        char *body=(char*)bytes+3+4+n;
-        if(!format(p,s.origin(p),body,sizeof(bytes)-7-n))return false;
-        size_t remaining=4+n+strlen(body);
-        unsigned start=remaining<128?1:0;
-        bytes[start]=0x32;
-        if(start)bytes[2]=uint8_t(remaining);
-        else {bytes[1]=uint8_t((remaining&127)|128);bytes[2]=uint8_t(remaining>>7);}
-        bytes[3]=0;bytes[4]=uint8_t(n);memcpy(bytes+5,topic,n);
+        if(!format(p,s.origin(p),body,sizeof(body)))return false;
         if(++packet<0x8000)packet=0x8000;
-        bytes[5+n]=packet>>8;bytes[6+n]=uint8_t(packet);
-        if(socket.write(bytes+start,remaining+3-start)!=remaining+3-start){
+        if(!client.publish(topic,body,false,packet)){
             defer(now);return false;
         }
         seq=p.seq;waiting=started=true;sent=now;

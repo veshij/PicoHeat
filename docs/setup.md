@@ -15,19 +15,23 @@ The interface uses PIO for pulse encoding at 2,400 bit/s. See [pulses.pio](../He
 
 ## Build the firmware
 
-The tested toolchain uses Arduino CLI, Arduino-Pico 6.5.0, PubSubClient 2.8 and LiquidCrystal 1.0.7. Run these commands from the repository root. If the dependencies are already installed, run only the compile command.
+The tested toolchain uses Arduino CLI, Arduino-Pico 6.5.0, bundled coreMQTT 2.3.1 and LiquidCrystal 1.0.7. Run these commands from the repository root. If the dependencies are already installed, run only the compile command.
 
 ```sh
 arduino-cli core update-index --additional-urls https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json
 arduino-cli core install rp2040:rp2040@6.5.0 --additional-urls https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json
-arduino-cli lib install "PubSubClient@2.8" "LiquidCrystal@1.0.7"
-arduino-cli compile --fqbn rp2040:rp2040:rpipico2w:flash=4194304_3145728 --output-dir build/firmware HeaterMonitor
+arduino-cli lib install "LiquidCrystal@1.0.7"
+arduino-cli compile --library ./vendor --fqbn rp2040:rp2040:rpipico2w:flash=4194304_3145728 --output-dir build/firmware HeaterMonitor
 ```
 
 The output is `build/firmware/HeaterMonitor.ino.uf2`. The generated PIO and Discovery headers are already included.
 
 > [!IMPORTANT]
 > Select **4 MiB Flash / 3 MiB FS**. The journal occupies `0x0FE000` through `0x3FDFFF` inclusive. EEPROM starts at `0x3FE000`. Keep LittleFS images and OTA updates out of the journal area. The firmware disables journal writes if the layout does not match.
+
+## Temporary read-only polling
+
+USB command `START COM READ ONLY` starts polling without changing the stored boot preference. After `STARTED`, both HA and signed MQTT Setback changes and clears are blocked until reboot. The restriction survives Pause, Resume and MQTT reconnects. It does not persist across a reboot. It applies to controller writes only. Polling, local logging and network reporting continue.
 
 ## Upgrade from 1.12 or 1.13
 
@@ -69,6 +73,7 @@ The USB utility has been tested with a simulator. If a Wi-Fi, broker or pairing 
 | `NET?` | Show the MQTT connection stage and Discovery bytes sent |
 | `READ`, `LCD?`, `RX?` | Show current readings, LCD contents or the latest receive diagnostics |
 | `HISTORY?`, `HISTORY 1` | Show journal statistics or read a specific page |
+| [`START COM READ ONLY`](#temporary-read-only-polling) | Poll without changing the boot preference and block Setback writes until reboot |
 | `LOCAL AUTO 10` | Poll every 10 seconds and enable polling at startup |
 | `STOP` | Pause polling, invalidate the current signing challenge, save the pause and flush the partial page to flash |
 | `REBOOT LOCAL` | Flush the buffer and reboot |

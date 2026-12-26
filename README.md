@@ -51,10 +51,11 @@ flowchart LR
 | [entities.json](entities.json) and [generate.py](generate.py) | Entity definitions and MQTT Discovery generator |
 | [tools/setup_usb.py](tools/setup_usb.py) | First-time USB setup |
 | [tests](tests) | Simulators and tests for the protocol, controls and history |
+| [vendor](vendor) | Bundled [coreMQTT 2.3.1](https://github.com/FreeRTOS/coreMQTT/tree/v2.3.1) sources and [license](vendor/LICENSE) |
 | [notices](notices) | Third-party notices and licenses |
 
 Examples use a placeholder device ID. The Pico inserts its hardware ID at runtime. Keep Wi-Fi credentials, MQTT passwords and pairing keys out of source control.
 
 ## Validation
 
-Firmware 1.14.7 builds for Pico 2 W and passes host simulation and MQTT loopback tests. Physical bench and Home Assistant testing covered 1.12. Setback control across restarts in 1.14.7 still needs verification on a physical bench.
+The development build uses coreMQTT and retains the 1.14.7 firmware identifier. It builds for Pico 2 W and passes host simulation and MQTT loopback tests. Physical bench and Home Assistant testing covered 1.12. The current build still needs verification on a physical bench.

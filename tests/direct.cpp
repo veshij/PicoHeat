@@ -15,7 +15,8 @@ struct Socket {
     bool open(){bytes.clear();reply.clear();return up=!denied;}
     void close(){up=false;}
     bool connected(){return up;}
-    int room(){return blocked?0:2048;}
+    Socket &stream(){return *this;}
+    int availableForWrite(){return blocked?0:2048;}
     int available(){return int(reply.size());}
     int read(){int v=uint8_t(reply.at(0));reply.erase(0,1);return v;}
     size_t write(const uint8_t *p,size_t n){

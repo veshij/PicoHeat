@@ -44,12 +44,12 @@ struct Archive {
     Journal<Flash> log{flash};
     Uploader link;
     char topic[90]={},statusTopic[96]={};
-    uint32_t lastReport=0,dnsAt=0;
-    bool resolving=false,ntp=false;
+    static constexpr uint32_t dnsInterval=60000;
+    uint32_t lastReport=0,lastDns=0u-dnsInterval;
     static uint32_t seconds(){return uint32_t(time_us_64()/1000000);}
     uint64_t utcMs()const{
         timeval tv{};
-        if(!ntp || gettimeofday(&tv,nullptr)!=0 || tv.tv_sec<1704067200)return 0;
+        if(!NTP.running() || gettimeofday(&tv,nullptr)!=0 || tv.tv_sec<1704067200)return 0;
         return uint64_t(tv.tv_sec)*1000+tv.tv_usec/1000;
     }
     void begin(const char *id,uint32_t hi,uint32_t lo,bool writable){
@@ -67,13 +67,12 @@ struct Archive {
         log.clock(up,uint32_t(time(nullptr)));
         log.service(up);
     }
+    // SNTP polls one address. Resolve again until the clock is valid.
     void sync(uint32_t now){
-        if(ntp || (resolving && now-dnsAt<60000))return;
-        resolving=true;dnsAt=now;
+        if(now-lastDns<dnsInterval || utcMs())return;
+        lastDns=now;
         IPAddress addr;
-        if(WiFi.hostByName("pool.ntp.org",addr,400)==1 && addr.isSet()){
-            NTP.begin(addr);ntp=true;
-        }
+        if(WiFi.hostByName("pool.ntp.org",addr,400)==1 && addr.isSet())NTP.begin(addr);
     }
     const char *status(){
         static char text[410];
@@ -93,8 +92,8 @@ struct Archive {
         if(log.read(seq,p)&&format(p,log.origin(p),buf,sizeof(buf)))Serial.println(buf);
         else Serial.println("NO PAGE");
     }
-    template<class Client,class Socket>
-    bool pump(Client &client,Socket &socket,bool fresh){
+    template<class Client>
+    bool pump(Client &client,heat::Payload &body,bool fresh){
         uint32_t now=millis();
         if(fresh || now-lastReport>=10000){
             if(!client.publish(statusTopic,status(),false))return false;
@@ -102,7 +101,7 @@ struct Archive {
         }
         // Give SNTP a short initial window. Never hold up an offline log indefinitely.
         if(!log.timeBase() && seconds()<30)return true;
-        return link.pump(log,socket,topic,now);
+        return link.pump(log,client,body,topic,now);
     }
 };
 }

@@ -1,7 +1,7 @@
 #pragma once
 #include "Version.h"
 #include <WiFi.h>
-#include <PubSubClient.h>
+#include "Broker.h"
 #include "Discovery.h"
 #include "Banks.h"
 #include "LocalPoll.h"
@@ -10,37 +10,28 @@
 #include <pico/time.h>
 #include "HA.h"
 #include "FlashHistory.h"
-#include "MqttInput.h"
 // A second MQTT client has its own TCP framing and cannot interrupt a
 // telemetry packet. It authenticates with the same local broker profile.
 class ConfigLink {
-    MqttInput<WiFiClient,512> stream;
-    PubSubClient client;
+    uint8_t input[512];
+    Broker<WiFiClient> client{input};
+    IPAddress host;
     char name[40]={};
     const heat::Config *profile=nullptr;
 public:
-    ConfigLink():client(stream){}
     void begin(IPAddress ip,const char *id,const heat::Config &c){
-        profile=&c;
+        profile=&c;host=ip;
         snprintf(name,sizeof(name),"dc_%s",id+3);
-        client.setServer(ip,c.port);
-        client.setKeepAlive(90);
-        client.setSocketTimeout(4);
-        client.setBufferSize(512);
-        stream.setTimeout(1800);
     }
-    bool open(){stream.newStream();return client.connect(name,profile->user,profile->pass);}
-    bool connected(){return !stream.inputFailed() && stream.connected();}
-    int room(){return stream.availableForWrite();}
-    size_t write(const uint8_t *p,size_t n){return stream.write(p,n);}
-    int available(){return stream.available();}
-    int read(){return stream.read();}
-    void close(){stream.stop(100);}
+    bool open(){return client.connect(host,profile->port,name,profile->user,profile->pass);}
+    WiFiClient &stream(){return client.tcp;}
+    void close(){client.stop();}
 };
 class Network {
     HA ha;
-    MqttInput<WiFiClient,2432> socket;
-    PubSubClient mqtt;
+    heat::Payload body;
+    uint8_t input[2432];
+    Broker<WiFiClient> mqtt{input};
     bool joining=false;
     uint32_t lastWiFi=0,lastBroker=0,lastState=0,lastNet=0;
     ConfigLink configLink;
@@ -54,25 +45,27 @@ class Network {
     IPAddress ip;
     char sbCommand[85],sbStatus[85],command[85],report[85],rawTopic[85];
     heat::RawQueue outbox;
+    MqttSubscription rawSub;
     inline static Network *self=nullptr;
     bool canStart=false;
     uint32_t lastReport=0,lastReplay=0;
-    static void onMessage(char *topic,uint8_t *payload,unsigned n){
-        if(self)self->dispatch(topic,payload,n);
+    static void onMessage(const char *topic,const uint8_t *payload,unsigned n,int header){
+        if(self)self->dispatch(topic,payload,n,header);
     }
-    void dispatch(const char *topic,const uint8_t *payload,unsigned n){
+    void dispatch(const char *topic,const uint8_t *payload,unsigned n,int header){
         if(!strcmp(topic,rawTopic)){
-            if(socket.header==0x30)outbox.brokerEcho(payload,n);
+            if(header==0x30)outbox.brokerEcho(payload,n);
         }else if(!strcmp(topic,sbCommand)){
             remote.receive(payload,n,canStart,true);
         }else if(!strcmp(topic,command)){
             remote.receive(payload,n,canStart);
         }else{
-            ha.input(topic,payload,n,socket.header,remote,archive.utcMs());
+            ha.input(topic,payload,n,header,remote,archive.utcMs());
         }
     }
     void resetSession(){
         online=false;
+        archive.link.disconnected(millis());
         discovery.reset(configLink);
         ha.reset();
         remote.resetConnection();
@@ -80,22 +73,21 @@ class Network {
     void failed(const char *why){
         ++failures;lastError=why;lastCode=mqtt.state();
         resetSession();
-        socket.stop(100);status="MQ?";
+        mqtt.stop();status="MQ?";
     }
     bool diagnostics(uint32_t now){
-        char b[550];
-        int n=snprintf(b,sizeof(b),
+        int n=snprintf(body,sizeof(body),
             "{\"fw\":\"" PICOHEAT_VERSION "\",\"attempts\":%u,\"sessions\":%lu,\"uptime_ms\":%lu,"
             "\"connected_ms\":%lu,\"failures\":%lu,\"last_failure\":\"%s\","
-            "\"last_mqtt_code\":%d,\"rssi_dbm\":%ld,\"discovery\":\"%s\","
+            "\"raw_subscription\":\"%s\",\"last_mqtt_code\":%d,\"rssi_dbm\":%ld,\"discovery\":\"%s\","
             "\"discovery_attempts\":%lu,\"discovery_failures\":%lu,\"discovery_acks\":%lu,"
             "\"discovery_bytes\":%lu,\"last_discovery_failure\":\"%s\"}",
             attempts,(unsigned long)joins,(unsigned long)now,(unsigned long)(now-sessionStart),
-            (unsigned long)failures,lastError,lastCode,(long)WiFi.RSSI(),discovery.state(),
+            (unsigned long)failures,lastError,rawSub.state(),lastCode,(long)WiFi.RSSI(),discovery.state(),
             (unsigned long)discovery.attempts,(unsigned long)discovery.failures,
             (unsigned long)discovery.completed,(unsigned long)discovery.sent,discovery.error);
         lastNet=now;
-        return n>0 && size_t(n)<sizeof(b) && mqtt.publish(netTopic,b,false);
+        return n>0 && size_t(n)<sizeof(body) && mqtt.publish(netTopic,body,false);
     }
 public:
     unsigned attempts=0;
@@ -108,7 +100,6 @@ public:
     history::Archive archive;
     Remote remote;
     const char *status="USB";
-    Network(): mqtt(socket){}
     bool configured=false,brokerStored=false;
     void begin(heat::Config &c){
         remote.begin();
@@ -116,7 +107,7 @@ public:
         EEPROM.get(direct::Profile::slot,profile);
         brokerStored=profile.valid();
         const bool profileOk=brokerStored && c.ok() && c.ssid[0];
-        const bool usable=profileOk && ip.fromString(profile.host) && mqtt.setBufferSize(2432);
+        const bool usable=profileOk && ip.fromString(profile.host);
         snprintf(id,sizeof(id),"ph_%s_com",rp2040.getChipID());
         const uint32_t hi=get_rand_32(),lo=get_rand_32();
         // Scan once even if networking cannot start. Only USB export is then available.
@@ -137,9 +128,6 @@ public:
 
         outbox.begin(hi,lo);
         self=this;
-        mqtt.setCallback(onMessage);
-        mqtt.setServer(ip,c.port);mqtt.setSocketTimeout(4);mqtt.setKeepAlive(30);
-        socket.setTimeout(1800);
         status="NET";configured=true;lastBroker=millis()-15000;
     }
     void record(const heat::Diagnostics &d,uint64_t end){
@@ -159,7 +147,7 @@ private:
         if(online)failed("wifi");
         status="NET";
         if(!joining||now-lastWiFi>=30000){
-            if(joining){socket.stop(); WiFi.disconnect();}
+            if(joining){mqtt.stop(); WiFi.disconnect();}
             joining=true;lastWiFi=now;
             WiFi.beginNoBlock(c.ssid,c.key);
         }
@@ -172,31 +160,30 @@ private:
         if(now-lastBroker<15000 || !timer.allowHandshake(now))return;
         lastBroker=now;
         ++attempts;stage="connect";
-        socket.newStream();
-        if(!mqtt.connect(id,c.user,c.pass,avail,1,true,"offline"))return failed("connect");
+        if(!mqtt.connect(ip,c.port,id,c.user,c.pass,avail,onMessage))return failed("connect");
         online=true;sessionStart=millis();++joins;
         stage="subscribe";
-        if(!mqtt.subscribe(command,0) || !mqtt.publish(avail,"offline",true)||!mqtt.subscribe(rawTopic,0)||!ha.start(mqtt,socket)||
-           (remote.isPaired() && !mqtt.subscribe(sbCommand,0))){
+        if(!mqtt.subscribe(command) || !mqtt.publish(avail,"offline",true)||!rawSub.start(mqtt,rawTopic)||!ha.start(mqtt)||
+           (remote.isPaired() && !mqtt.subscribe(sbCommand))){
             return failed("subscribe");
         }
         outbox.reconnect();
         stage="loop";
-        archive.link.reconnect();
         discovery.newSession(configLink,sessionStart);
     }
 
     void receive(const heat::Stats &st,const heat::Reading &r,bool locked,const heat::LocalPoll &timer){
         canStart=!locked;
-        ha.permission=(discovery.confirmed && !locked && remote.isPaired() && timer.enabled &&
-                       heat::LocalPoll::current(st,millis()) && !remote.running())
+        ha.permission=(discovery.confirmed && !locked && remote.canSetback() &&
+                       timer.enabled && heat::LocalPoll::current(st,millis()))
                       ?direct::allowed(r,remote.setback,heat::banks.values(heat::Product),heat::banks.values(heat::Settings))
                       :direct::Permissions{};
-        socket.beginDispatch();
         if(!mqtt.loop())return failed("loop");
-        if(socket.inputFailed())return failed("packet");
-        if(socket.suback)ha.acknowledge(socket.suback,socket.granted);
-        archive.link.received(archive.log,socket.puback);
+        if(mqtt.suback){
+            rawSub.acknowledge(mqtt.suback,mqtt.granted);
+            ha.acknowledge(mqtt.suback,mqtt.granted);
+        }
+        archive.link.received(archive.log,mqtt.puback);
         if(ha.replay){discovery.birth(millis());ha.replay=false;}
     }
 
@@ -207,10 +194,9 @@ private:
         const bool valid=heat::LocalPoll::current(st,millis());
         if(fresh||changed||now-lastState>=5000){
             lastState=now;
-            static char b[2048];
-            if(valid && !heat::payload(b,sizeof(b),st,r))return failed("encode");
+            if(valid && !heat::payload(body,sizeof(body),st,r))return failed("encode");
             // Retain discovery and availability only. Never replay a sensor value.
-            if((valid&&!mqtt.publish(state,b,false))||!mqtt.publish(avail,valid?"online":"offline",true)){
+            if((valid&&!mqtt.publish(state,body,false))||!mqtt.publish(avail,valid?"online":"offline",true)){
                 return failed("state");
             }
         }
@@ -219,28 +205,28 @@ private:
             return failed("raw");
         }
         if(fresh || now-lastReplay>=60000u){heat::banks.replay();lastReplay=now;}
-        if(!heat::banks.publishOne(mqtt,id,outbox.bootId(),time_us_64()/1000)){
+        if(!heat::banks.publishOne(mqtt,body,id,outbox.bootId(),time_us_64()/1000)){
             return failed("bank");
         }
         const PollStatus poll{timer.enabled,timer.saved,locked,outbox.pending(),outbox.dropped()};
-        if(!ha.refresh(mqtt,remote,valid?&r:nullptr,poll,fresh||changed||remote.setback.dirty,archive.utcMs())){
+        if(!ha.refresh(mqtt,body,remote,valid?&r:nullptr,poll,fresh||changed||remote.setback.dirty,archive.utcMs())){
             return failed("ha");
         }
         if(fresh||remote.changed()||(remote.isPaired()&&remote.setback.dirty)||now-lastReport>=3000){
-            static char buf[1280];
-            remote.describe(buf,sizeof(buf),poll);
+            // describe refreshes the challenge shared by both reports.
+            if(!remote.describe(body,sizeof(body),poll))return failed("report");
             static char result[512];
             if(!remote.isPaired())remote.setback.dirty=false;
             if(remote.isPaired() && (!remote.describeSetback(result,sizeof(result),locked) ||
                                     !mqtt.publish(sbStatus,result,false))){
                 return failed("setback_status");
             }
-            if(!mqtt.publish(report,buf,false)){
+            if(!mqtt.publish(report,body,false)){
                 return failed("report");
             }
             lastReport=now;
         }
-        if(!remote.setback.pending && !archive.pump(mqtt,socket,fresh)){
+        if(!remote.setback.pending && !archive.pump(mqtt,body,fresh)){
             return failed("history");
         }
     }
@@ -249,8 +235,8 @@ private:
         // Pump one chunk per pass. Only start a potentially blocking handshake
         // with ample time left before the next local poll.
         const uint32_t at=millis();
-        bool canOpen=!remote.running() && !remote.setback.pending &&
-                     timer.allowHandshake(at);
+        const bool canOpen=!mqtt.inputPending() && !remote.running() &&
+                           !remote.setback.pending && timer.allowHandshake(at);
         const auto before=discovery.completed;
         discovery.step(configLink,at,canOpen,ha.config,id,ha.session);
         if(before!=discovery.completed){
@@ -266,13 +252,13 @@ public:
         const uint32_t now=millis();
         if(!wifiReady(c,now))return;
         if(timer.allowReconnect(now))archive.sync(now);
-        const bool fresh=!mqtt.connected();
-        if(fresh)connectBroker(c,timer,now);
+        const bool fresh=!online||!mqtt.connected();
+        if(fresh)connectBroker(c,timer,millis());
         if(!online)return;
 
         receive(st,r,locked,timer);
         if(!online)return;
-        publish(st,r,timer,now,fresh,changed,locked);
+        publish(st,r,timer,millis(),fresh,changed,locked);
         if(!online)return;
         sendDiscovery(timer);
         stage="ready";

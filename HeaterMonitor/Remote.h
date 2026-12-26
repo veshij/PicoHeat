@@ -22,7 +22,7 @@ class Remote {
     uint8_t count=0,goal=0;
     char nonce[33]={},ack[33]={};
     const char *outcome="Ready";
-    bool paired=false,dirty=true;
+    bool paired=false,dirty=true,readOnly=false;
     char control=0;
     void rotate(uint32_t now){
         issued=now;
@@ -41,7 +41,7 @@ public:
     // Called after describe() has refreshed the challenge for this connection.
     bool describeSetback(char *dst,size_t n,bool locked){
         if(!paired)return false;
-        bool available=!locked&&!control&&!running()&&!setback.pending;
+        const bool available=!locked && canSetback();
         int used=setback.describe(dst,n,available?nonce:"");
         if(used<2 || size_t(used)+75>=n)return false;
         uint8_t tag[32];
@@ -76,6 +76,12 @@ public:
     bool isPaired()const{return paired;}
     bool running()const{return goal!=0;}
     bool changed()const{return dirty;}
+    // USB read-only mode is latched for this boot, including network reconnects.
+    void restrictToReads(){
+        stop("Read only");
+        readOnly=true;
+    }
+    bool canSetback()const{return paired && !readOnly && !control && !running() && !setback.pending;}
     void end(const char *why){goal=0;outcome=why;dirty=true;}
     // A request signed before STOP must never restart a paused reader.
     void stop(const char *why){
@@ -112,7 +118,7 @@ public:
         memcpy(ack,nonce,sizeof(ack));
         nonce[0]=0;dirty=true;
         if(isSetback){
-            setback.receive(value,ack,now,available&&!running()&&!control);
+            setback.receive(value,ack,now,available && canSetback());
             return;
         }
         if(msg[0]=='0'){stop("Pausing");control='0';count=0;return;}
@@ -133,18 +139,18 @@ public:
         outcome=result;dirty=true;
         if(++count>=goal||locked)goal=0;
     }
-    void describe(char *buf,size_t len,const PollStatus &status){
+    bool describe(char *buf,size_t len,const PollStatus &status){
         const auto &[active,saved,locked,queued,dropped]=status;
         uint32_t now=millis();
         if(paired&&(!nonce[0]||now-issued>=7000))rotate(now);
         const char *mode=!paired?"unpaired":locked?"locked":running()?"running":"ready";
-        int used=snprintf(buf,len,"{\"fw\":\"" PICOHEAT_VERSION "\",\"auto\":%s,\"boot_auto\":%s,\"queued\":%u,\"dropped\":%lu,\"mode\":\"%s\",\"nonce\":\"%s\",\"ack\":\"%s\",\"count\":%u,\"result\":\"%s\",\"rx\":",
+        heat::JsonBuffer j{buf,len};
+        j.add("{\"fw\":\"" PICOHEAT_VERSION "\",\"auto\":%s,\"boot_auto\":%s,\"queued\":%u,\"dropped\":%lu,\"mode\":\"%s\",\"nonce\":\"%s\",\"ack\":\"%s\",\"count\":%u,\"result\":\"%s\",\"rx\":",
                  active?"true":"false",saved?"true":"false",queued,(unsigned long)dropped,mode,paired?nonce:"",ack,unsigned(count),outcome);
-        if(used>0 && size_t(used)+2<len){
-            heat::diag.format(buf+used,len-used-1);
-            size_t k=strlen(buf);
-            buf[k]='}';buf[k+1]=0;
-        }
+        heat::diag.append(j);
+        j.add("}");
+        if(!j.left)return false;
         dirty=false;
+        return true;
     }
 };

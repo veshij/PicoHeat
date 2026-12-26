@@ -9,13 +9,9 @@
 static uint32_t tick=8000;
 uint32_t millis(){return tick;}
 void delay(uint32_t n){tick+=n;}
-struct PubSubClient {
+struct StubBroker {
     std::map<std::string,std::string> packets;
-    bool subscribe(const char*,int){return true;}
-    template<class Sub>bool subscribeCommand(PubSubClient &,const char*,Sub &sub){
-        sub.pending=++id;
-        return true;
-    }
+    uint16_t subscribe(const char*){return ++id;}
     unsigned id=100;
     bool publish(const char* topic,const char* text,bool retain){
         assert(!retain);packets[topic]=text;return true;
@@ -27,9 +23,9 @@ static void check(unsigned setting,unsigned target,unsigned fault,unsigned heat,
                   bool expectedSet,bool expectedClear){
     Remote remote;
     assert(remote.provision("000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"));
-    HA ha;PubSubClient client;
+    HA ha;StubBroker client;
     ha.begin("ph_0123456789ABCDEF_com");
-    assert(ha.start(client,client));
+    assert(ha.start(client));
     heat::Reading r;
     r.regs[5]=1310;r.regs[6]=heat;r.regs[7]=fault;r.regs[10]=target;r.target=target;
     uint16_t prod[]={22103,14392,12342,8257,1550,550,500,0};
@@ -38,9 +34,10 @@ static void check(unsigned setting,unsigned target,unsigned fault,unsigned heat,
     uint64_t utc=1800000000000ULL;
     heat::Stats stats;
     stats.sample(tick,true,false);
+    heat::Payload body;
     auto refresh=[&](){
         auto live=heat::LocalPoll::current(stats,tick)?&r:nullptr;
-        assert(ha.refresh(client,remote,live,{true,true,false,0,0},true,utc));
+        assert(ha.refresh(client,body,remote,live,{true,true,false,0,0},true,utc));
     };
     auto verify=[&](bool set,bool clear){
         assert(client.packets.at(base+"setback/ready")== (set?"online":"offline"));
@@ -65,6 +62,24 @@ static void check(unsigned setting,unsigned target,unsigned fault,unsigned heat,
             auto data=std::to_string(utc+offset)+"|"+value;
             ha.input(clear?ha.clear:ha.set,(const uint8_t*)data.data(),data.size(),0x30,remote,clock);
         };
+        if(target==1300){
+            auto locked=remote;
+            auto view=ha;
+            locked.restrictToReads();
+            locked.resetConnection();
+            assert(view.refresh(client,body,locked,&r,{true,true,false,0,0},false,utc));
+            assert(client.packets.at(view.setAv)=="offline" && client.packets.at(view.clearAv)=="offline");
+            assert(!locked.setback.pending && !locked.setback.attempted);
+            for(const char *value:{"129.0","PRESS"}){
+                auto msg=std::to_string(utc)+"|"+value;
+                auto attempt=view;
+                attempt.input(value[0]=='P'?view.clear:view.set,(const uint8_t*)msg.data(),
+                              msg.size(),0x30,locked,utc);
+                assert(attempt.rejected && !locked.setback.pending);
+            }
+            refresh();verify(true,true);
+            puts("PASS USB read-only blocks both HA controls after reconnect");
+        }
         send(-60015,"129.0");send(-6000,"PRESS",true);send(2001,"129.0");
         send(500,"bad");send(700,"other",true);send(0,"129.0",false,0);
         assert(!remote.setback.pending && !ha.gate.last);
@@ -132,15 +147,15 @@ static void check(unsigned setting,unsigned target,unsigned fault,unsigned heat,
         ha.permission=direct::allowed(r,remote.setback,prod,settings);
         refresh();verify(true,true);
         assert(client.packets.at(ha.number)=="129.0");
-        assert(ha.start(client,client));
+        assert(ha.start(client));
         ha.permission=direct::allowed(r,remote.setback,prod,settings);
         refresh();verify(false,false);
         auto ping=client.packets.at(ha.ping);
         ha.input(ha.ping,(const uint8_t*)ping.data(),ping.size(),0x30,remote,utc);
         ha.acknowledge(101,true);refresh();verify(false,false);
-        ha.acknowledge(103,false);
-        ha.acknowledge(103,true); // A duplicate cannot override a refusal.
-        ha.acknowledge(104,true);
+        ha.acknowledge(105,false);
+        ha.acknowledge(105,true); // A duplicate cannot override a refusal.
+        ha.acknowledge(106,true);
         refresh();verify(false,true);
         const char msg[]="1800000000000|130.0";
         ha.input(ha.set,(const uint8_t*)msg,strlen(msg),0x30,remote,utc);
