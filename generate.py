@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 root=Path(__file__).resolve().parent
-VERSION='1.14.7'
+VERSION='1.15'
 BUILD='coremqtt-dev'
 
 

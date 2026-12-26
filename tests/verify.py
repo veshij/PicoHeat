@@ -37,13 +37,13 @@ regs={}
 for raw in sp.check_output([exe('banks')]).splitlines():
     path,data=raw.decode().split(' ',1)
     msg=json.loads(data)
-    assert msg['ok'] and msg['fw']=='1.14.7'
+    assert msg['ok'] and msg['fw']=='1.15'
     regs[path.split('/bank/')[1]]=msg
 assert len(regs)==11 and sum(len(obj['words']) for obj in regs.values())==193
 print('PASS: all 11 extended snapshots, 193 registers')
 expected=json.loads((root/'entities.json').read_text(encoding='utf8').replace('SESSION_TOKEN','00112233445566778899aabbccddeeff'))
 for section in ('device','origin'):
-    expected[section]['sw_version']='1.14.7'
+    expected[section]['sw_version']='1.15'
 wire=sp.check_output([exe('direct')])
 config=json.loads(wire)
 entity=config['components']

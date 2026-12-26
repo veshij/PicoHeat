@@ -46,7 +46,7 @@ Home Assistant receives updated control topics and templates through MQTT Discov
 
 ## Set up a new Pico
 
-The setup utility expects firmware **1.14.7** with `build=coremqtt-dev`, `read_only=0`, `broker=unset`, `broker_saved=0`, `auto=0` and `boot_auto=0`. The MQTT step also requires `wifi_saved=1`. Skip this utility for routine upgrades. The first step replaces Wi-Fi credentials. The second replaces the pairing key and broker profile. Each step requires confirmation. Back up any existing pairing key before reconfiguring an older device.
+The setup utility expects firmware **1.15** with `build=coremqtt-dev`, `read_only=0`, `broker=unset`, `broker_saved=0`, `auto=0` and `boot_auto=0`. The MQTT step also requires `wifi_saved=1`. Skip this utility for routine upgrades. The first step replaces Wi-Fi credentials. The second replaces the pairing key and broker profile. Each step requires confirmation. Back up any existing pairing key before reconfiguring an older device.
 
 1. Flash the UF2 with the bench interface disconnected. Send `PICOHEAT?` over the USB serial terminal. Copy the chip ID from the second field of the response. Close the terminal to release the port.
 2. Use Python 3.11 and pyserial. Substitute your serial port and chip ID in both commands.

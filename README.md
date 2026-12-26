@@ -58,4 +58,4 @@ Examples use a placeholder device ID. The Pico inserts its hardware ID at runtim
 
 ## Validation
 
-The development build uses coreMQTT. Check USB `INFO` or MQTT `ha/status` for `build=coremqtt-dev`. The numeric firmware identifier remains 1.14.7. It builds for Pico 2 W and passes host simulation and MQTT loopback tests. Physical bench and Home Assistant testing covered 1.12. The current build still needs verification on a physical bench.
+PicoHeat 1.15 uses coreMQTT. Check USB `INFO` or MQTT `test/status` for the firmware version and the `coremqtt-dev` build identifier. It builds for Pico 2 W and passes host simulation and MQTT loopback tests. Physical bench and Home Assistant testing covered 1.12. The current build still needs verification on a physical bench.

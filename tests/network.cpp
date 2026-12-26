@@ -121,6 +121,7 @@ int main(){
     assert(Serial.line=="STARTED" && timer10.enabled && !timer10.saved);
     assert(!net.remote.setback.pending && !net.remote.canSetback());
     usbCommand("INFO");
+    assert(Serial.line.find("PicoHeat 1.15 ")==0);
     assert(Serial.line.find("build=coremqtt-dev read_only=1")!=std::string::npos);
     overrideF=32767;
     loop();

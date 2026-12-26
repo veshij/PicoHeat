@@ -38,7 +38,7 @@ The receive-path test uses the bundled coreMQTT sources in vendor/src. The full 
 
 ## Validation scope
 
-The `coremqtt-dev` build has passed compilation, Discovery generation, host simulation and loopback MQTT tests. The simulator checks control availability through readiness messages. Physical bench testing and Home Assistant UI verification are still pending for 1.14.7. Bench tests with 1.12 confirmed direct broker connectivity, Discovery, flash logging and live telemetry.
+The `coremqtt-dev` build has passed compilation, Discovery generation, host simulation and loopback MQTT tests. The simulator checks control availability through readiness messages. Physical bench testing and Home Assistant UI verification are still pending for 1.15. Bench tests with 1.12 confirmed direct broker connectivity, Discovery, flash logging and live telemetry.
 
 ## Before committing
 

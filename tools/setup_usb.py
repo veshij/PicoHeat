@@ -1,4 +1,4 @@
-"""Initial USB setup for an unconfigured PicoHeat 1.14.7 bench board."""
+"""Initial USB setup for an unconfigured PicoHeat 1.15 bench board."""
 import argparse
 from getpass import getpass, GetPassWarning
 import ipaddress
@@ -47,10 +47,10 @@ def check(board, chip, stage):
     if ident != ['PICOHEAT/2', chip, '0', 'USB']:
         raise ValueError('Wrong device, configured profile or autostart enabled')
     info = ask(board, 'INFO')
-    if not (info.startswith('PicoHeat 1.14.7 ') and ' broker=unset ' in info
+    if not (info.startswith('PicoHeat 1.15 ') and ' broker=unset ' in info
             and ' broker_saved=0 ' in info and ' build=coremqtt-dev ' in info
             and info.endswith(' read_only=0 auto=0 boot_auto=0')):
-        raise ValueError('Expected a paused PicoHeat 1.14.7 coremqtt-dev without a direct profile')
+        raise ValueError('Expected a paused PicoHeat 1.15 coremqtt-dev without a direct profile')
     if stage == 'mqtt' and ' wifi_saved=1 ' not in info:
         raise ValueError('Save Wi-Fi first. Pairing and broker settings were left unchanged.')
 

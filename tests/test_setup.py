@@ -11,7 +11,7 @@ import setup_usb
 class MockPico:
     def __init__(self, chip):
         self.responses = [f'PICOHEAT/2 {chip} 0 USB',
-                          'PicoHeat 1.14.7 up=2500 broker=unset wifi_saved=0 broker_saved=0 status=USB build=coremqtt-dev read_only=0 auto=0 boot_auto=0']
+                          'PicoHeat 1.15 up=2500 broker=unset wifi_saved=0 broker_saved=0 status=USB build=coremqtt-dev read_only=0 auto=0 boot_auto=0']
         self.commands = []
 
     def reset_input_buffer(self):
