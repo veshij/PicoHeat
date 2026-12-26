@@ -64,9 +64,10 @@ public:
         if(p.epoch)return p.epoch;
         return (p.hi==hi&&p.lo==lo)?epoch:0;
     }
-    bool begin(uint32_t high,uint32_t low){
+    bool begin(uint32_t high,uint32_t low,bool writable=true){
         hi=high;lo=low;
         if(!disk.ready()){fail();return false;}
+        bool unknown=false;
         uint32_t last=0,checkpoint=0;
         for(unsigned sector=0;sector<Sectors;sector++){
             bool used=false,recognized=false;
@@ -85,7 +86,7 @@ public:
                 else if(p.seq>last)last=p.seq;
             }
             // Refuse to format an unrelated non-empty partition.
-            if(used&&!recognized){fail();return false;}
+            if(used&&!recognized)unknown=true;
         }
         if(checkpoint>last)last=checkpoint;
         head=last+1;
@@ -100,7 +101,10 @@ public:
                 if(n>=tail)pending+=p.count;
             }
         }
-        skip();enabled=true;return true;
+        skip();
+        // Keep verified pages available to USB even if writes are unsafe.
+        if(unknown){fail();return false;}
+        enabled=writable;return true;
     }
     void add(const heat::Reading &r,uint32_t seconds){
         if(!enabled){++skipped;return;}
@@ -162,7 +166,7 @@ public:
     }
     // Physical archive also remains readable after successful delivery.
     bool read(uint32_t seq,Page &p)const{
-        if(!enabled||!seq||seq>=head||head-seq>slots)return false;
+        if(!seq||seq>=head||head-seq>slots||!disk.ready())return false;
         memcpy(&p,disk.at(physical(seq)),sizeof(p));
         return p.seq==seq&&valid(p,physical(seq));
     }

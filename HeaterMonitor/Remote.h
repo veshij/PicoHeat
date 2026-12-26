@@ -1,10 +1,18 @@
 #pragma once
+#include "Version.h"
 #include "Monitor.h"
+#include "Settings.h"
 #include "Setback.h"
 #include "Diagnostics.h"
 #include <bearssl/bearssl.h>
 #include <EEPROM.h>
 #include <pico/rand.h>
+
+struct PollStatus {
+    bool active,saved,locked;
+    unsigned queued;
+    uint32_t dropped;
+};
 
 // A separate USB pairing record lives outside the 1.1 Wi-Fi settings.
 class Remote {
@@ -37,7 +45,7 @@ public:
         int used=setback.describe(dst,n,available?nonce:"");
         if(used<2 || size_t(used)+75>=n)return false;
         uint8_t tag[32];
-        sign("PicoHeat/1.13/setback/status|",dst,used,tag);
+        sign("PicoHeat/1.14/setback/status|",dst,used,tag);
         static const char hex[]="0123456789abcdef";
         char signature[65]={};
         for(int i=0;i<32;i++){
@@ -60,8 +68,7 @@ public:
             p.key[i]=uint8_t((a<<4)|b);
         }
         p.check=heat::crc(p.key,32);
-        EEPROM.put(slot,p);
-        if(!EEPROM.commit())return false;
+        if(!heat::saveRecord<slot>(EEPROM,p))return false;
         pair=p;paired=true;resetConnection();return true;
     }
     char takeControl(){char v=control;control=0;return v;}
@@ -70,10 +77,17 @@ public:
     bool running()const{return goal!=0;}
     bool changed()const{return dirty;}
     void end(const char *why){goal=0;outcome=why;dirty=true;}
-    void resetConnection(){
+    // A request signed before STOP must never restart a paused reader.
+    void stop(const char *why){
         setback.cancel();
-        if(running())end("Disconnected");
-        nonce[0]=0;dirty=true;
+        nonce[0]=0;
+        control=0;
+        end(why);
+    }
+    void resetConnection(){
+        const bool pausing=control=='0';
+        stop(running()||control=='L'?"Disconnected":outcome);
+        if(pausing)control='0'; // Complete an accepted pause even if its reply failed.
     }
     // A fresh, single-use challenge prevents retained commands from running
     // at boot or after reconnect. HMAC covers the verb and challenge.
@@ -87,7 +101,7 @@ public:
         if(isSetback){if(!value)return;}
         else if(msg[0]!='0'&&msg[0]!='1'&&msg[0]!='3'&&msg[0]!='L')return;
         uint8_t tag[32];
-        sign(isSetback?"PicoHeat/1.13/setback/cmd|":nullptr,msg,body,tag);
+        sign(isSetback?"PicoHeat/1.14/setback/cmd|":nullptr,msg,body,tag);
         volatile unsigned bad=0;
         for(unsigned i=0;i<32;i++){
             int a=heat::nibble(msg[body+2*i]),b=heat::nibble(msg[body+1+2*i]);
@@ -101,8 +115,8 @@ public:
             setback.receive(value,ack,now,available&&!running()&&!control);
             return;
         }
+        if(msg[0]=='0'){stop("Pausing");control='0';count=0;return;}
         setback.cancel();
-        if(msg[0]=='0'){control='0';count=0;end("Pausing");return;}
         if(running()||!available){outcome="Unavailable";return;}
         if(msg[0]=='L'){control='L';count=0;outcome="Enabling";return;}
         goal=msg[0]-'0';count=0;started=now;lastPoll=now-5000;
@@ -119,13 +133,13 @@ public:
         outcome=result;dirty=true;
         if(++count>=goal||locked)goal=0;
     }
-    void describe(char *buf,size_t len,bool locked,bool active,bool saved,unsigned queued,uint32_t dropped){
+    void describe(char *buf,size_t len,const PollStatus &status){
+        const auto &[active,saved,locked,queued,dropped]=status;
         uint32_t now=millis();
-        bool usable=paired;
-        if(usable&&(!nonce[0]||now-issued>=7000))rotate(now);
+        if(paired&&(!nonce[0]||now-issued>=7000))rotate(now);
         const char *mode=!paired?"unpaired":locked?"locked":running()?"running":"ready";
-        int used=snprintf(buf,len,"{\"fw\":\"1.13\",\"auto\":%s,\"boot_auto\":%s,\"queued\":%u,\"dropped\":%lu,\"mode\":\"%s\",\"nonce\":\"%s\",\"ack\":\"%s\",\"count\":%u,\"result\":\"%s\",\"rx\":",
-                 active?"true":"false",saved?"true":"false",queued,(unsigned long)dropped,mode,usable?nonce:"",ack,unsigned(count),outcome);
+        int used=snprintf(buf,len,"{\"fw\":\"" PICOHEAT_VERSION "\",\"auto\":%s,\"boot_auto\":%s,\"queued\":%u,\"dropped\":%lu,\"mode\":\"%s\",\"nonce\":\"%s\",\"ack\":\"%s\",\"count\":%u,\"result\":\"%s\",\"rx\":",
+                 active?"true":"false",saved?"true":"false",queued,(unsigned long)dropped,mode,paired?nonce:"",ack,unsigned(count),outcome);
         if(used>0 && size_t(used)+2<len){
             heat::diag.format(buf+used,len-used-1);
             size_t k=strlen(buf);

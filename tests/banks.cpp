@@ -8,7 +8,36 @@ struct Output {
         printf("%s %s\n",topic,body);++n;return true;
     }
 };
+static void recovery(){
+    Banks b;
+    Reading r;r.problems=0;
+    unsigned fails=0,unsupported=0;
+    uint32_t lastFailure=0;
+    // Fail the second chunk twice, return an exception on a separate bank.
+    for(unsigned k=1;k<=8640;k++){
+        uint32_t at=k*10000;
+        r.cycle=k;b.refreshControl(at,r);
+        if(!b.select(at,r))continue;
+        if(b.bank()==7){
+            ++unsupported;b.finish(false,"Exception",2,k,at);continue;
+        }
+        if(b.bank()==6 && b.base()==8 && fails<2){
+            ++fails;lastFailure=at;b.finish(false,"No reply",0,k,at);continue;
+        }
+        if(b.bank()==6 && fails==2){
+            assert(at-lastFailure>=60000 && b.base()==0);++fails;
+        }
+        uint8_t frame[21]={127,4,uint8_t(b.words()*2)};
+        for(unsigned n=0;n<b.words();n++)frame[4+2*n]=uint8_t(fails==3?42:1);
+        size_t len=3+frame[2];auto sum=crc(frame,len);frame[len]=sum;frame[len+1]=sum>>8;
+        assert(b.accept(frame,len+2));b.finish(true,"OK",0,k,at);
+    }
+    assert(fails==3 && unsupported==1 && b.values(Problem));
+    for(unsigned i=0;i<21;i++)assert(b.values(Problem)[i]==42);
+    fprintf(stderr,"PASS bank 6 retry from offset zero after two lost replies, no exception loop\n");
+}
 int main(){
+    recovery();
     const int sizes[]={15,3,6,8,128,6,21,21};
     bool seen[8][128]={};
     Reading r;r.problems=0;
@@ -16,7 +45,7 @@ int main(){
     for(unsigned t=1;t<=26;t++){
         r.cycle=t;
         assert(banks.select(10000*t,r));
-        uint8_t q[8];banks.request(q);
+        uint8_t q[8];makeRead(q,banks.bank(),banks.base(),banks.words());
         assert(!crc(q,8)&&q[0]==127&&q[1]==4&&q[4]==0);
         unsigned b=q[2],a=q[3],n=q[5];
         assert(b>0&&b<8&&n>0&&n<=8&&int(a+n)<=sizes[b]);

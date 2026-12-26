@@ -2,14 +2,14 @@
 
 ## Generate MQTT Discovery
 
-[entities.json](../entities.json) uses the original bridge registry format and a placeholder device ID. [generate.py](../generate.py) sets the firmware version to 1.13, adapts topics and templates, and generates [Schema.h](../HeaterMonitor/Schema.h). At runtime the firmware inserts the hardware ID and session-specific command topics.
+[entities.json](../entities.json) uses the original bridge registry format and a placeholder device ID. [generate.py](../generate.py) defines the firmware version once and generates [Version.h](../HeaterMonitor/Version.h) and [Schema.h](../HeaterMonitor/Schema.h) for the firmware and Discovery topics. At runtime the firmware inserts the hardware ID and session-specific command topics.
 
 ```sh
 python generate.py
-git diff --exit-code -- HeaterMonitor/Schema.h
+git diff --exit-code -- HeaterMonitor/Schema.h HeaterMonitor/Version.h
 ```
 
-The checked-in header is sufficient for a normal build. If you edit the registry, regenerate the header and commit both files together. Keep live Discovery configurations and session topics out of the repository.
+The checked-in headers are sufficient for a normal build. Regenerate them after editing the registry or the release version and commit the generated files with the changes. Keep live Discovery configurations and session topics out of the repository.
 
 ## Run host tests
 
@@ -18,22 +18,24 @@ Use Python 3.11, Zig 0.14.1 and Arduino-Pico 6.5.0 with the BearSSL sources. Pas
 ```sh
 python -m pip install -r requirements-test.txt
 python tests/test_setup.py
-python tests/run.py --core "/path/to/rp2040/hardware/rp2040/6.5.0"
+python tests/run.py --core "/path/to/rp2040/hardware/rp2040/6.5.0" --pubsub "/path/to/PubSubClient"
 ```
 
-The test runner builds seven host programs in `build/host` with the `.exe` suffix on all platforms. Leave Python assertions enabled. The MQTT test starts a temporary loopback broker. The suite requires no live credentials, physical board or Home Assistant server.
+The full run requires the PubSubClient 2.8 source tree with its tests/src/lib mocks. Omitting --pubsub skips the receive-path test. The full test runner builds nine host programs in `build/host` with the `.exe` suffix on all platforms. Leave Python assertions enabled. The MQTT test starts a temporary loopback broker. The suite requires no live credentials, physical board or Home Assistant server.
 
 | Test | Coverage |
 | --- | --- |
-| `check`, `banks` | CRC, frames, LCD, scheduler, 15 base registers and 11 additional sections |
-| `setback`, `availability` | Change and clear after restart, limits, interlocks and Home Assistant readiness |
-| `direct`, `remote` | Discovery size, 297 entity IDs, command topics, signatures and replay protection |
-| `history`, `loopback.py` | Ring rotation, interrupted writes, lost acknowledgments, retries and SQLite transactions |
-| `test_setup.py` | USB profile format, field limits and rejection of a mismatched chip ID |
+| `mqtt_input` | Actual PubSubClient 2.8 with synthetic TCP fragments, independent SUBACK results, timeout, recovery and a poll deadline |
+| `check`, `banks` | CRC, frames, LCD, scheduler, persisted Pause after profile repair, silent flash failures, STOP and reboot after partial writes, 55 state fields, 15 base registers, 11 additional sections and bank recovery |
+| `setback`, `availability` | Change and clear after restart, limits, interlocks, timestamp limits, invalid and out-of-range number reset, HA readiness, rejected requests after success and external Setback cancellation at the dial setting |
+| `reader` | Simulated PIO, FIFO stall, deadline on the first byte of set and clear, lost echo, missing readback, raw frame counts, partial scans, shared bank 0 failure counter, open pins and CRC errors |
+| `direct`, `remote` | Discovery size, interrupted uploads, timeout and PUBACK checks, 297 entity IDs, command topics, signatures, STOP challenge invalidation, replay protection and flash verification for all setup records and write lockout until reboot |
+| `history`, `loopback.py` | Two-client isolation, ring rotation, interrupted writes, delayed acknowledgments, retry backoff across rollover, read-only recovery, profile-independent USB recovery, QoS downgrade, SQLite migrations and transactions |
+| `test_setup.py` | USB profile format, mixed-case pairing keys, field limits and rejection of a mismatched chip ID, a stored broker or an out-of-order setup step or recovery mode |
 
 ## Validation scope
 
-Version 1.13 has passed compilation, Discovery generation, host simulation and loopback MQTT tests. The simulator checks control availability through readiness messages. Physical bench testing and Home Assistant UI verification are still pending for 1.13. Bench tests with 1.12 confirmed direct broker connectivity, Discovery, flash logging and live telemetry.
+Version 1.14.7 has passed compilation, Discovery generation, host simulation and loopback MQTT tests. The simulator checks control availability through readiness messages. Physical bench testing and Home Assistant UI verification are still pending for 1.14.7. Bench tests with 1.12 confirmed direct broker connectivity, Discovery, flash logging and live telemetry.
 
 ## Before committing
 

@@ -29,44 +29,54 @@ static_assert(Profile::slot+sizeof(Profile)<=768);
 struct Permissions {bool set=false,clear=false;unsigned floor=0,ceiling=0;};
 inline Permissions allowed(const heat::Reading &r,const heat::sb::Session &sb,
                            const uint16_t *prod,const uint16_t *settings){
-    if(!prod||!settings||!heat::sb::matches(prod)||sb.pending||settings[2]||r.regs[6]||r.regs[7])return {};
-    unsigned lo=prod[5],hi=prod[4],dial=r.regs[5],target=r.regs[10];
-    if(!lo||lo>=hi||hi>2000||dial>2000||target<100||target>dial)return {};
+    if(!prod||!settings||sb.pending||heat::sb::productError(prod)||
+       heat::sb::snapshotError(r,prod,settings))return {};
+    unsigned lo=prod[5],hi=prod[4],dial=r.regs[5];
     const bool active=settings[0]!=heat::sb::Clear;
-    if(active ? (settings[0]!=target || target<lo || target>hi) : target!=dial)return {};
     if(hi>dial)hi=dial;
     if(hi>1550)hi=1550;
     if(lo<550)lo=550;
     return {lo<=hi,active,lo,hi};
 }
 struct Gate {
+    static constexpr uint32_t echoWindow=3500;
     uint64_t last=0;
     uint32_t pingAt=0,goodAt=0;
     bool sent=false,seen=false;
     char token[17]={};
+    bool due(uint32_t now)const{
+        return (!sent&&!seen) || now-pingAt >= (sent?echoWindow:1500u);
+    }
     void challenge(uint32_t now,uint32_t high,uint32_t low){
         snprintf(token,sizeof(token),"%08lx%08lx",(unsigned long)high,(unsigned long)low);
+        if(!ready(now))seen=false; // Expired echoes must stay expired across millis() wrap.
         pingAt=now;sent=true;
     }
     void echo(const uint8_t *p,unsigned n,uint32_t now){
-        if(sent && n==16 && now-pingAt<3500 && !memcmp(p,token,16)){
+        if(sent && n==16 && now-pingAt<echoWindow && !memcmp(p,token,16)){
             goodAt=pingAt;seen=true;sent=false;
         }
     }
     bool ready(uint32_t now)const{return seen && now-goodAt<5000;}
-    // HA timestamps order events within this session, independent of wall clock drift.
-    // Only a live QoS0 publication is accepted on a new random topic for each session.
-    unsigned accept(const uint8_t *p,unsigned n,bool clear,uint8_t header,uint32_t now,Permissions permission){
-        if(header!=0x30||!ready(now)||n<16||n>26||p[13]!='|')return 0;
+    static constexpr uint64_t earliestUtc=1704067200000ULL;
+    static constexpr uint32_t futureToleranceMs=2000;
+    // The broker echo confirms connectivity. Check HA's own timestamp separately.
+    unsigned accept(const uint8_t *p,unsigned n,bool clear,uint8_t header,uint32_t now,
+                    Permissions permission,uint64_t utcMs){
+        if(header!=0x30||utcMs<earliestUtc||n<16||n>26||p[13]!='|')return 0;
         uint64_t t=0;
         for(unsigned i=0;i<13;i++){
             if(p[i]<'0'||p[i]>'9')return 0;
             t=t*10+p[i]-'0';
         }
-        if(t<=last)return 0;
-        last=t;
-        if(clear)return permission.clear&&n==19&&!memcmp(p+14,"PRESS",5)?heat::sb::Clear:0;
-        if(!permission.set)return 0;
+        if(t<=last || t>utcMs+futureToleranceMs ||
+           (utcMs>=t && utcMs-t>=heat::sb::requestLifetimeMs))return 0;
+        if(!ready(now))permission={};
+        if(clear){
+            if(n!=19||memcmp(p+14,"PRESS",5))return 0;
+            last=t;
+            return permission.clear?heat::sb::Clear:0;
+        }
         unsigned i=14,v=0;
         for(;i<n&&p[i]>='0'&&p[i]<='9';i++){
             if(i>=17)return 0;
@@ -79,7 +89,10 @@ struct Gate {
             v+=p[i++]-'0';
             while(i<n)if(p[i++]!='0')return 0;
         }
-        return v>=permission.floor&&v<=permission.ceiling?v:0;
+        // Consume a well-formed request even when the current limits deny it.
+        last=t;
+        if(!permission.set||!v||v<permission.floor||v>permission.ceiling)return 0;
+        return v;
     }
 };
 }

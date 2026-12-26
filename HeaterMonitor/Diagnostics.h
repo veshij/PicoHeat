@@ -14,24 +14,28 @@ struct Diagnostics {
     bool rise=false,fall=false,overflow=false;
     int firstUs=-1;
     unsigned durationUs=0;
-    char hex[capacity*2+1]={};
+    uint8_t bytes[capacity]={};
     const char *result="Not tested";
     void begin(unsigned level,unsigned pre){
         ++seq; total=skipped=0; queued=pre; level0=level;level1=level;
         rise=fall=overflow=false; firstUs=-1;durationUs=0;
-        hex[0]=0;result="Polling";
+        result="Polling";
     }
     void capture(uint8_t byte,unsigned elapsedUs){
-        static const char digits[]="0123456789ABCDEF";
         if(!total)firstUs=int(elapsedUs);
-        if(total<capacity){
-            hex[2*total]=digits[byte>>4];
-            hex[2*total+1]=digits[byte&15];
-            hex[2*total+2]=0;
-        }
+        if(total<capacity)bytes[total]=byte;
         ++total;
     }
     void format(char *dst,size_t n)const{
+        // Only expand the captured bytes when serializing a frame.
+        static constexpr char digits[]="0123456789ABCDEF";
+        char hex[2*capacity+1];
+        const unsigned count=total<capacity?total:capacity;
+        for(unsigned i=0;i<count;i++){
+            hex[2*i]=digits[bytes[i]>>4];
+            hex[2*i+1]=digits[bytes[i]&15];
+        }
+        hex[2*count]=0;
         snprintf(dst,n,
           "{\"seq\":%lu,\"cycle\":%lu,\"base\":%u,\"bank\":%u,\"function\":%u,\"words\":%u,\"bytes\":%u,\"skipped\":%u,\"pre\":%u,\"start\":%u,\"end\":%u,"
           "\"rise\":%u,\"fall\":%u,\"overflow\":%u,\"first_us\":%d,\"window_us\":%u,"

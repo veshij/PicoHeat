@@ -1,8 +1,9 @@
-#include "../HeaterMonitor/Setback.h"
+#include "../HeaterMonitor/Direct.h"
 #include <cassert>
 using namespace heat;
 struct Fake {
     unsigned calls=0;
+    uint16_t drive=0,settingsFault=0;
     uint32_t nowMs=1000;
     uint16_t dial=1310,low=800,high=1400,overrideF=sb::Clear;
     unsigned failAfter=0;
@@ -13,14 +14,17 @@ struct Fake {
         w[5]=low;w[4]=high;return true;
     }
     bool settings(uint16_t *w){
-        w[0]=overrideF;w[1]=sb::Clear;w[2]=0;
+        w[0]=overrideF;w[1]=sb::Clear;w[2]=settingsFault;
         return !(calls>=failAfter && failRead);
     }
     bool live(Reading &r){
-        r.problems=fault;r.regs[5]=dial;r.regs[10]=overrideF==sb::Clear||lag?dial:overrideF;return true;
+        r.regs[6]=drive;
+        r.problems=r.regs[7]=fault;r.regs[5]=dial;r.regs[10]=overrideF==sb::Clear||lag?dial:overrideF;return true;
     }
-    uint32_t now(){return nowMs;}
-    bool writeOnce(unsigned v){
+    const char *error="Expired";
+    bool writeOnce(sb::Session &request){
+        if(!request.beginWrite(nowMs))return false;
+        const unsigned v=request.requested;
         ++calls;
         uint8_t q[8];sb::makeWrite(q,v);
         assert(q[0]==127&&q[1]==6&&q[2]==1&&q[3]==0&&be16(q+4)==v&&!crc(q,8));
@@ -40,6 +44,28 @@ int main(){
     assert(sb::parse((const uint8_t*)"C0000",5)==sb::Clear);
     const char *bad[]={"S1000x","C0001","-1000","S0010","S9999","20000","Sx100"};
     for(auto x:bad)assert(!sb::parse((const uint8_t*)x,strlen(x)));
+    // Cached HA permissions and a new bus read must reject the same invalid states.
+    for(int i=0;i<7;i++){
+        Fake b;b.overrideF=1200;
+        switch(i){
+            case 0:b.other=true;break;
+            case 1:b.low=b.high;break;
+            case 2:b.drive=1;break;
+            case 3:b.fault=true;break;
+            case 4:b.settingsFault=1;break;
+            case 5:b.lag=true;break;
+            case 6:b.dial=1100;break;
+        }
+        sb::Session test;
+        uint16_t product[8]={},settings[3]={};
+        Reading reading;
+        assert(b.product(product)&&b.settings(settings)&&b.live(reading));
+        const auto permit=direct::allowed(reading,test,product,settings);
+        assert(!permit.set&&!permit.clear);
+        run(test,b,1000);run(test,b,sb::Clear);
+        assert(!b.calls && !test.attempted);
+    }
+    puts("PASS shared HA and fresh Setback validation rejects seven invalid snapshots");
     sb::Session s;Fake f;
     run(s,f,1000,false);run(s,f,799);run(s,f,1310);run(s,f,1500);run(s,f,sb::Clear);
     f.fault=true;run(s,f,1000);f.fault=false;

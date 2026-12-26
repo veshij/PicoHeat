@@ -1,9 +1,12 @@
 #pragma once
+#include "Version.h"
 #include "HistoryLink.h"
 #include <hardware/flash.h>
 #include <pico/time.h>
 #include <time.h>
-extern "C" uint8_t _FS_start, _FS_end, _EEPROM_start;
+#include <sys/time.h>
+#include "Settings.h"
+extern "C" uint8_t _FS_start, _FS_end;
 namespace history {
 // Arduino-Pico 6.5.0, Pico 2 W 4 MiB / 3 MiB FS. No LittleFS or OTA here.
 // Single sketch core. Match the EEPROM driver's interrupt / core exclusion.
@@ -12,7 +15,7 @@ struct Flash {
     static_assert(FLASH_PAGE_SIZE==256 && FLASH_SECTOR_SIZE==4096 && end-base==768*4096);
     bool ready()const{
         return uintptr_t(&_FS_start)==XIP_BASE+base && uintptr_t(&_FS_end)==XIP_BASE+end &&
-               uintptr_t(&_EEPROM_start)==XIP_BASE+end;
+               uintptr_t(_EEPROM_start)==XIP_BASE+end;
     }
     const void *at(unsigned pos)const{return (const void*)(uintptr_t(XIP_BASE)+base+pos*256);}
     bool program(unsigned pos,const Page *page){
@@ -44,10 +47,15 @@ struct Archive {
     uint32_t lastReport=0,dnsAt=0;
     bool resolving=false,ntp=false;
     static uint32_t seconds(){return uint32_t(time_us_64()/1000000);}
-    void begin(const char *id,uint32_t hi,uint32_t lo){
+    uint64_t utcMs()const{
+        timeval tv{};
+        if(!ntp || gettimeofday(&tv,nullptr)!=0 || tv.tv_sec<1704067200)return 0;
+        return uint64_t(tv.tv_sec)*1000+tv.tv_usec/1000;
+    }
+    void begin(const char *id,uint32_t hi,uint32_t lo,bool writable){
         snprintf(topic,sizeof(topic),"picoheat/%s/history",id);
         snprintf(statusTopic,sizeof(statusTopic),"%s/status",topic);
-        log.begin(hi,lo);
+        log.begin(hi,lo,writable);
     }
     void sample(const heat::Reading &r){
         uint32_t up=seconds();
@@ -70,7 +78,7 @@ struct Archive {
     const char *status(){
         static char text[410];
         snprintf(text,sizeof(text),
-          "{\"fw\":\"1.13\",\"active\":%s,\"utc_known\":%s,\"stored\":%lu,\"buffered\":%u,"
+          "{\"fw\":\"" PICOHEAT_VERSION "\",\"active\":%s,\"utc_known\":%s,\"stored\":%lu,\"buffered\":%u,"
           "\"pending\":%lu,\"acked\":%lu,\"overwritten\":%lu,\"bad_pages\":%lu,"
           "\"errors\":%lu,\"skipped\":%lu,\"timeouts\":%lu,\"next_page\":%lu,\"capacity\":69120}",
           log.active()?"true":"false",log.timeBase()?"true":"false",

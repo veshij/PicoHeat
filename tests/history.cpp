@@ -1,4 +1,6 @@
 #include "../HeaterMonitor/HistoryLink.h"
+static unsigned millis(){return 0;}
+#include "../HeaterMonitor/MqttInput.h"
 #include <cassert>
 #include <cstdio>
 #include <string>
@@ -42,6 +44,11 @@ int main(int argc,char **argv){
     add(j,1,5);assert(!j.pending && j.buffered()==5 && !d.writes);
     add(j,6,1);assert(j.pending==6 && !j.buffered() && d.writes==1);
     assert(j.peek(p)&&p.epoch==1800000000 && p.cycle[5]==6 && p.uptime[3]==40);
+    const auto savedBytes=d.bytes;
+    Test offline(d);
+    assert(offline.begin(3,4,false)&&!offline.active()&&offline.stored==6&&offline.next()==2);
+    assert(offline.read(1,p)&&p.cycle[5]==6&&!offline.acknowledge(1));
+    add(offline,7,6);offline.flush();assert(d.bytes==savedBytes&&!offline.peek(p));
     Socket s;Uploader u;
     const char *topic="picoheat/simulator/history";
     assert(u.pump(j,s,topic,500) && u.waiting && s.wire[0]==0x32);
@@ -51,22 +58,43 @@ int main(int argc,char **argv){
         _setmode(_fileno(stdin),_O_BINARY);
 #endif
         fwrite(s.wire.data(),1,s.wire.size(),stdout);fflush(stdout);
-        AckTap tap;
-        for(int i=0;i<4;++i)tap.observe(getchar());
-        u.received(j,tap.id());
+        uint8_t ack[4];
+        const auto count=fread(ack,1,sizeof(ack),stdin);
+        u.received(j,mqttPuback(ack,count));
         return j.pending==0?0:2;
     }
-    AckTap tap;
-    tap.observe(64);tap.observe(2);tap.observe(128);assert(!tap.id());
-    tap.observe(2);u.received(j,tap.id());assert(j.pending==6&&u.waiting);
-    tap.observe(0);assert(!tap.id());
-    assert(!u.pump(j,s,topic,12500) && j.pending==6 && u.timeouts==1);
+    puts("PASS read-only USB recovery without network profile");
+    uint8_t ack[]={64,2,128,2,0};
+    assert(!mqttPuback(ack,3)&&!mqttPuback(ack,5));
+    u.received(j,mqttPuback(ack,4));assert(j.pending==6&&u.waiting);
+    assert(u.pump(j,s,topic,12500) && j.pending==6 && u.timeouts==1);
+    const unsigned old=u.packet;
+    assert(u.pump(j,s,topic,72499)&&u.packet==old&&u.timeouts==1);
+    assert(!u.pump(j,s,topic,72500)); // broker session must retire
     u.reconnect();s.partial=true;
-    assert(!u.pump(j,s,topic,13000) && !u.waiting && j.pending==6);
+    assert(!u.pump(j,s,topic,73000) && !u.waiting && j.pending==6);
     s.partial=false;u.reconnect();
-    assert(u.pump(j,s,topic,13200));
-    tap.reset();tap.observe(64);tap.observe(2);tap.observe(u.packet>>8);tap.observe(u.packet&255);
-    u.received(j,tap.id());u.received(j,tap.id());assert(!j.pending && j.acked==6 && j.stored==6);
+    assert(u.pump(j,s,topic,192999)&&!u.waiting);
+    assert(u.pump(j,s,topic,193000)&&u.waiting);
+    u.received(j,old);assert(u.waiting&&j.pending==6);
+    assert(u.pump(j,s,topic,205000)&&u.timeouts==2&&u.waiting);
+    ack[2]=u.packet>>8;ack[3]=u.packet&255;
+    u.received(j,mqttPuback(ack,4));u.received(j,mqttPuback(ack,4));
+    assert(!j.pending && j.acked==6 && j.stored==6);
+    assert(!u.backoff&&!u.delayed&&!u.waiting); // late matching ACK
+    // Connection loss during a grace period must not reset backoff, even at rollover.
+    Disk other;Test stalled(other);assert(stalled.begin(4,5));add(stalled,1,6);
+    Uploader retry;
+    uint32_t clock=0xffffc000u;
+    for(unsigned delay:{60000u,120000u,240000u,480000u,900000u,900000u}){
+        assert(retry.pump(stalled,s,topic,clock)&&retry.waiting);
+        clock+=12000;
+        assert(retry.pump(stalled,s,topic,clock)&&retry.backoff==delay);
+        retry.reconnect();retry.received(stalled,retry.packet);
+        clock+=delay;
+        assert(retry.pump(stalled,s,topic,clock-1)&&!retry.waiting&&stalled.pending==6);
+    }
+    puts("PASS delayed history ACK, retry cap, reconnect, timer wrap, torn sector USB recovery");
     add(j,7,1);j.service(129);assert(j.buffered()==1);
     j.service(130);assert(j.pending==1 && j.peek(p)&&p.count==1);
     Test reboot(d);assert(reboot.begin(3,4)&&reboot.pending==7&&reboot.first()==1);
@@ -88,6 +116,13 @@ int main(int argc,char **argv){
     assert(recovered.peek(p)&&p.cycle[0]==98);
     Disk corrupt;Test a(corrupt);assert(a.begin(1,2));add(a,1,12);corrupt.at(0)[44]^=1;
     Test c(corrupt);assert(c.begin(4,5)&&c.bad==1&&c.pending==6&&c.peek(p)&&p.seq==2);
+    Disk torn;Test before(torn);assert(before.begin(1,2));add(before,1,90);
+    memcpy(torn.at(16),torn.at(0),2); // power cut before the full magic
+    const auto original=torn.bytes;
+    Test safe(torn);assert(!safe.begin(1,3)&&!safe.active());
+    assert(safe.read(1,p)&&p.seq==1&&safe.read(15,p)&&p.seq==15);
+    assert(!safe.read(16,p)&&!safe.peek(p)&&!safe.acknowledge(1));
+    add(safe,91,6);assert(torn.bytes==original && !torn.erases);
     Disk alien;alien.at(1)[1]=1;Test f(alien);assert(!f.begin(0,0)&&!alien.erases);
     Disk layout;layout.wrong=true;Test g(layout);assert(!g.begin(0,0)&&!layout.writes);
     Disk wrap;Test w(wrap);assert(w.begin(8,9));add(w,1,270);

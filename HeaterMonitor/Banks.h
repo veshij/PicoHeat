@@ -1,6 +1,7 @@
 #pragma once
+#include "Version.h"
 #include "Monitor.h"
-#include <stdarg.h>
+#include "JsonBuffer.h"
 
 namespace heat {
 struct Region { uint8_t bank,start,count; const char *path; };
@@ -11,15 +12,7 @@ inline constexpr Region regions[]={
     {4,96,32,"4/info"},{2,0,6,"2"},{5,0,6,"5"}
 };
 static_assert(sizeof(regions)/sizeof(*regions)==Regions);
-struct BankJson {
-    char *p;size_t left;
-    void add(const char *fmt,...){
-        if(!left)return;
-        va_list args;va_start(args,fmt);
-        int n=vsnprintf(p,left,fmt,args);va_end(args);
-        if(n<0 || size_t(n)>=left){left=0;return;}
-        p+=n;left-=n;
-    }
+struct BankJson : JsonBuffer {
     void temp(const char *key,uint16_t v){
         if(v==0x7fff || v==0xffff)add(",\"%s\":null",key);
         else add(",\"%s\":%.1f",key,int16_t(v)/10.0);
@@ -88,6 +81,7 @@ class Banks {
         uint64_t ended=0;
         const char *err=nullptr;
         unsigned code=0,failedAt=0;
+        uint32_t retryMs=0;
         bool dirty=false;
     } samples[Regions];
     uint16_t staging[32]={};
@@ -105,6 +99,12 @@ public:
     void refreshControl(uint64_t ms,const Reading &r){
         const bool changed=r.regs[5]!=lastDial || r.regs[10]!=lastTarget;
         lastDial=r.regs[5];lastTarget=r.regs[10];
+        // Transient failures restart the complete snapshot in a regular
+        // extra slot. Never hammer unsupported registers on an exception.
+        for(unsigned id=Major;id<Regions;id++){
+            const auto &s=samples[id];
+            if(active!=id && s.retryMs && ms-s.ended>=s.retryMs)pending|=1u<<id;
+        }
         for(unsigned id=Product;id<=Settings;id++){
             const auto &s=samples[id];
             if(!s.ended || (pending&(1u<<id)) || active==id)continue;
@@ -138,14 +138,8 @@ public:
     unsigned bank()const{return regions[active].bank;}
     unsigned base()const{return regions[active].start+offset;}
     unsigned words()const{unsigned n=regions[active].count-offset;return n>8?8:n;}
-    void request(uint8_t (&q)[8])const{
-        q[0]=127;q[1]=4;q[2]=bank();q[3]=base();q[4]=0;q[5]=words();
-        uint16_t c=crc(q,6);q[6]=c;q[7]=c>>8;
-    }
     bool accept(const uint8_t *p,size_t n){
-        if(active==Regions||n!=5+2*words()||p[0]!=127||p[1]!=4||p[2]!=2*words()||crc(p,n))return false;
-        for(unsigned i=0;i<words();i++)staging[offset+i]=be16(p+3+2*i);
-        return true;
+        return active!=Regions && decodeRead(p,n,words(),staging+offset);
     }
     void finish(bool ok,const char *result,unsigned code,uint32_t cycle,uint64_t ms){
         auto &s=samples[active];
@@ -154,6 +148,10 @@ public:
             if(offset<regions[active].count)return;
             memcpy(s.data,staging,offset*sizeof(uint16_t));
         }else if(!code && ++tries<2)return;
+        if(!ok && !code && active>=Major){
+            if(!s.retryMs)s.retryMs=60000;
+            else s.retryMs=s.retryMs>=480000?900000:s.retryMs*2;
+        }else s.retryMs=0;
         s.err=ok?nullptr:result;s.code=code;s.failedAt=base();
         s.first=startCycle;s.last=cycle;s.ended=ms;s.dirty=true;
         active=Regions;
@@ -169,8 +167,8 @@ public:
     bool format(unsigned i,const char *boot,uint64_t now,char *dst,size_t n)const{
         if(i>=Regions||!samples[i].ended)return false;
         const auto &s=samples[i];const auto &r=regions[i];
-        BankJson j{dst,n};
-        j.add("{\"fw\":\"1.13\",\"boot\":\"%s\",\"bank\":%d,\"base\":%d,\"count\":%d,"
+        BankJson j{{dst,n}};
+        j.add("{\"fw\":\"" PICOHEAT_VERSION "\",\"boot\":\"%s\",\"bank\":%d,\"base\":%d,\"count\":%d,"
               "\"first_cycle\":%lu,\"cycle\":%lu,\"age_ms\":%llu,",boot,r.bank,r.start,r.count,
               (unsigned long)s.first,(unsigned long)s.last,(unsigned long long)(now-s.ended));
         if(s.err)j.add("\"ok\":false,\"error\":\"%s\",\"exception\":%u,\"failed_at\":%u",s.err,s.code,s.failedAt);

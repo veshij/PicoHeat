@@ -9,13 +9,14 @@ PicoHeat connects a detached Honeywell WV8860A controller board to Home Assistan
 
 | Feature | What you can do |
 | --- | --- |
-| Live display | See estimated tank temperature, effective setpoint and heat request. The LCD marks stale readings and displays fault codes. |
+| Live display | See estimated tank temperature, effective setpoint and heat request. `Burner ON/OFF` indicates a heat request and cannot confirm flame. The LCD marks stale readings and displays fault codes. |
 | Home Assistant | Discover 297 entities automatically over MQTT, including 275 sensors, 20 binary sensors and two Setback controls. |
 | Diagnostics | Inspect raw frames, response timing, 15 base registers and 193 words across 11 additional sections. Compare decoded readings with the raw data. |
 | Local polling | Keep polling and updating the display during network outages. Pause polling and keep that choice across restarts. |
 | Flash history | Store up to 69,120 samples of the 15 base registers in a 3 MiB ring buffer, about eight days at 10-second intervals. |
+| Connection recovery | Publish live data first. Send Discovery separately with QoS 1 and monitor retries through [connection diagnostics](docs/mqtt.md#reading-connection-diagnostics). |
 | Automatic replay | Send queued samples in order over MQTT at QoS 1 when the connection returns. Save them to a separate database with the optional [SQLite subscriber](history_store.py). |
-| Setback control | Change or clear a Setback from Home Assistant and verify the result by reading it back. The Pico checks the model, dial limit, operating state and faults before writing. |
+| Setback control | With a synchronized clock, change or clear a Setback from Home Assistant and verify the result by reading it back. The Pico checks the model, dial limit, operating state and faults before writing. |
 
 ## How it works
 
@@ -56,4 +57,4 @@ Examples use a placeholder device ID. The Pico inserts its hardware ID at runtim
 
 ## Validation
 
-Firmware 1.13 builds for Pico 2 W and passes host simulation and MQTT loopback tests. Physical bench and Home Assistant testing covered 1.12. Setback control across restarts in 1.13 still needs verification on a physical bench.
+Firmware 1.14.7 builds for Pico 2 W and passes host simulation and MQTT loopback tests. Physical bench and Home Assistant testing covered 1.12. Setback control across restarts in 1.14.7 still needs verification on a physical bench.

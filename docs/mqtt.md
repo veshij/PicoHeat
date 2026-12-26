@@ -5,19 +5,49 @@ The Pico connects directly to the broker used by Home Assistant's MQTT integrati
 ## Check availability without changing the temperature
 
 1. Stop the old bridge if it is still running. Open **PicoHeat** under the MQTT integration and check the firmware version.
-2. Wait for at least two successful polls. The Pico reads the model and limits first, then the settings. Check **Automatic polling**, **Effective setpoint**, **Dial setting** and **Heat request**.
+2. Wait for the Pico clock to synchronize and at least two polls to succeed. Check that the history status reports UTC known. The Pico reads the model and limits first, then the settings. Check **Automatic polling**, **Effective setpoint**, **Dial setting** and **Heat request**.
 3. For example, with an active Setback of 130 °F and the dial at 131 °F, a healthy idle bench should enable **Setback temperature (bench)** and **Clear Setback (bench)**. Inspect both controls without entering a value or pressing the button.
 4. If the clear button is unavailable, inspect B1 R0. A value of 32767 means no Setback is active. Matching dial and effective temperatures alone cannot establish whether Setback is active.
 
-| Bench state in 1.13 | Setback number | Clear button |
+| Bench state in 1.14.7 | Setback number | Clear button |
 | --- | --- | --- |
 | Active Setback with consistent readings, controller idle | Available | Available |
 | No Setback, effective setpoint matches dial | Available if the range is valid | Unavailable |
-| Stale data, polling paused, fault, heat request or missing connection confirmation | Unavailable | Unavailable |
+| Missing clock synchronization, stale data, polling paused, fault, heat request or missing connection confirmation | Unavailable | Unavailable |
 
-Home Assistant displays a 55–155 °F range in 0.1 °F steps. The firmware applies the model minimum and caps the maximum at the lower of the dial setting and the model limit. On a command, the Pico refreshes the controller state, performs at most one write and reads back the result. It never retries a write automatically after a lost response.
+Home Assistant displays a 55–155 °F range in 0.1 °F steps. When the dial restores a target outside this range, the Pico sends the [MQTT Number reset payload](https://www.home-assistant.io/integrations/number.mqtt/) `None` to clear the old value. The effective setpoint sensor still reports the actual target. Missing, invalid or stale readings also reset the number to `None` until a valid sample arrives. The LCD can still show the last known reading. The firmware applies the model minimum and caps the maximum at the lower of the dial setting and the model limit. On a command, the Pico refreshes the controller state, performs at most one write and reads back the result. It never retries a write automatically after a lost response.
 
-Version 1.12 lost ownership of an existing Setback on restart. In 1.13 the bench controls can change or clear a Setback created in an earlier session or by another client. The `owned` and `sb_owned` fields describe the current session. Check `bank/1` for the active Setback and `state` for the effective setpoint.
+Version 1.12 lost ownership of an existing Setback on restart. In 1.14.7 the bench controls can change or clear a Setback created in an earlier session or by another client. The `owned` and `sb_owned` fields describe the current session. A conflicting effective target or a confirmed external change in bank 1 clears the ownership indication, even if the effective target stays at the dial setting. Check `bank/1` for the active Setback and `state` for the effective setpoint.
+
+The 13 entities on `ha/status` stay visible during Pause, lockout and failed controller reads. Each expires after 35 seconds without status updates. Fresh controller readings remain mandatory for the HA controls.
+
+`sb_request` reports the HA request. A fresh, well-formed request denied by the current limits or permissions reports `Rejected` and consumes its timestamp. Duplicate, retained, malformed or stale packets cannot replace that result. `sb_result` still reports the last operation handed to the controller interface.
+
+## Recovery after a disconnect
+
+The main client publishes fresh readings before attempting Discovery. The TCP timeout is 1.8 seconds and MQTT keepalive is 30 seconds. Each connection assembles complete incoming MQTT packets from available TCP bytes. A partial packet has a four-second deadline from the first buffered byte. A failed packet retires its connection. The initial broker handshake can still wait up to four seconds for a response. The local poll target remains ten seconds. Wi-Fi, connection setup and device reads share one event loop. Delays are still possible.
+
+A separate temporary client uses the same broker profile and a distinct client ID. For example, `ph_0123456789ABCDEF_com` publishes readings and `dc_0123456789ABCDEF_com` publishes the retained configuration. The broker must allow both connections at the same time and allow the second ID to publish the device configuration. Check client-ID restrictions if readings work but controls stay unavailable.
+
+Each new main session has new command topics. After at least five seconds the Pico can open the configuration connection during a free part of the poll interval. It sends one block of up to 1152 bytes per loop. A short write, stall, disconnect or missing PUBACK closes only that stream. The Pico retries after at least 30 seconds, without discarding the main connection. A live Home Assistant birth message requests another upload. Duplicate requests during an upload are merged.
+
+Existing sensors can update immediately from a valid sample. New devices need a successful Discovery publication first. Home Assistant controls remain disabled until the broker acknowledges the current session configuration and the regular readiness checks pass. The Pico also waits for a successful SUBACK for each HA command topic. A refused or missing acknowledgment keeps that command unavailable until a successful subscription in a new session. The other control and telemetry remain independent. Broker acknowledgement alone cannot verify the Home Assistant UI. Signed Setback clients built for 1.13 must switch to the 1.14 signing context. Use `PicoHeat/1.14/setback/cmd|` for commands and `PicoHeat/1.14/setback/status|` for status verification. The pairing key can stay the same. This change applies only to external signed clients.
+
+The readiness ping normally runs every 1.5 seconds. While an echo is outstanding, the Pico keeps the token for up to 3.5 seconds. A successful echo establishes freshness for five seconds from the original send time.
+
+An expired Setback or a FIFO timeout before the first byte appears in Setback status. The raw queue includes an FC06 write only once transmission has started. It keeps up to 256 bytes per response in binary form. On publication, the Pico converts them to uppercase hexadecimal in the same JSON field. During both base polling and Setback checks, a failed range check on the assembled sample marks the final base frame as `Out of range`. The raw queue repeats exactly the same packet every 3.5 seconds until the broker echoes it. The field `age_ms` refers to the first send in that session. A reconnect recalculates the age. This queue holds 64 frames in RAM and drops the oldest on overflow. The separate flash journal only stores successful bank 0 samples.
+
+### Reading connection diagnostics
+
+Subscribe to `picoheat/<id>/network/status`. The Pico reports on connection, after a successful Discovery upload and about every ten seconds while online. Counts are since boot. Use USB `NET?` when MQTT is unreachable.
+
+| Fields | Meaning |
+| --- | --- |
+| `attempts`, `sessions`, `failures` | Main connection attempts, accepted sessions and observed failures |
+| `last_failure`, `last_mqtt_code` | Most recent failing stage and PubSubClient state. The code can still be zero at a failed write. |
+| `uptime_ms`, `connected_ms`, `rssi_dbm` | Device uptime, session age and Wi-Fi signal level |
+| `discovery`, `discovery_bytes` | Configuration phase and bytes accepted by the socket for this attempt |
+| `discovery_attempts`, `discovery_failures`, `discovery_acks`, `last_discovery_failure` | Configuration attempts, failures, acknowledgements and last failure reason |
 
 ## Topic map
 
@@ -29,13 +59,14 @@ An example device ID is `ph_0123456789ABCDEF_com`. The middle part comes from th
 | `raw` | Request and response frames, result and timing |
 | `bank/1` through `bank/7` | Additional data with `ok`, `words` and `age_ms`. Bank 4 uses separate subtopics |
 | `ha/availability` | Availability of fresh readings |
+| `network/status` | Main and Discovery connection diagnostics, published without retention |
 | `ha/status` | Mode, automatic polling, receive status and Setback result |
 | `ha/setback/state` | Temperature shown by the Setback control |
 | `ha/setback/ready`, `ha/clear/ready` | Availability of the number and clear button |
 | `test/status`, `setback/status` | Remote polling and control diagnostics |
 | `history`, `history/status` | [History batches and queue status](history.md) |
 
-Use the controls created by Discovery. Each time the Pico reconnects, Home Assistant receives fresh command topics. The firmware rejects stale, duplicate and retained commands. Home Assistant commands rely on broker permissions and session readiness. The separate custom client interface uses signed commands as described in [Remote.h](../HeaterMonitor/Remote.h). Never set the retain flag on commands.
+Use the controls created by Discovery. Each time the Pico reconnects, Home Assistant receives fresh command topics. The firmware rejects stale, duplicate and retained commands. HA Setback changes and clears require a synchronized Pico clock. The Pico starts SNTP using pool.ntp.org. A request must be younger than six seconds and may lead the Pico clock by at most two seconds. Time in transit, preflight reads, the inter-frame delay and the initial FIFO wait all count against the six-second deadline. At 6000 ms or later the Pico skips the write and reports `Expired`. Keep both clocks synchronized. Without UTC the HA controls stay offline. Polling, live data and history continue with a valid profile. USB `STOP` and a signed Pause invalidate the current signing challenge. External signed clients must obtain a fresh challenge before sending another command. Home Assistant commands rely on broker permissions and session readiness. The separate custom client interface uses signed commands as described in [Remote.h](../HeaterMonitor/Remote.h). Never set the retain flag on commands.
 
 ## Base registers and units
 
@@ -65,3 +96,5 @@ Raw numeric temperature registers use tenths of a degree Fahrenheit. Use the dec
 | `bank/2`, `bank/5` | R0–5 each | Factory settings and unidentified fields |
 
 Each successful base poll can read one additional block of up to eight words. The full set fills in gradually. Bank 1 refreshes about once a minute and on changes. Cycle counters refresh about every five minutes. Snapshots can be republished. Use `age_ms` and the poll number to judge freshness. Some interpretations are tentative, so raw words remain available for comparison.
+
+Transient failures on additional diagnostic blocks get one immediate retry in the next available poll. After a second failure the Pico restarts that section from its first word after at least one minute. Repeated delays double up to 15 minutes. The extra slot limit remains one request per valid base scan. Explicit device exceptions on those blocks do not trigger this retry loop. A newly detected fault bit can queue the major and minor event logs sooner than the retry delay. The product, settings and cycle counters keep their own schedules.

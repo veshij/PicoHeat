@@ -11,7 +11,7 @@ import setup_usb
 class MockPico:
     def __init__(self, chip):
         self.responses = [f'PICOHEAT/2 {chip} 0 USB',
-                          'PicoHeat 1.13 up=2500 broker=unset status=USB build=local10 auto=0 boot_auto=0']
+                          'PicoHeat 1.14.7 up=2500 broker=unset wifi_saved=0 broker_saved=0 status=USB build=local10 auto=0 boot_auto=0']
         self.commands = []
 
     def reset_input_buffer(self):
@@ -46,12 +46,44 @@ class SetupTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             setup_usb.wifi_record('\u00e9' * 17, 'abc')
 
+    def test_pairing_key(self):
+        self.assertEqual(setup_usb.pairing_key("01aBcDEF"*8),"01abcdef"*8)
+        self.assertRegex(setup_usb.pairing_key(""),r"^[0-9a-f]{64}$")
+        for key in ("a"*63,"z"*64,"A"*65):
+            with self.assertRaises(ValueError):setup_usb.pairing_key(key)
+
     def test_identity(self):
         board = MockPico('fixture')
-        setup_usb.check(board, 'fixture')
+        setup_usb.check(board, 'fixture', 'wifi')
         self.assertEqual(board.commands, [b'PICOHEAT?\n', b'INFO\n'])
         with self.assertRaises(ValueError):
-            setup_usb.check(MockPico('other'), 'fixture')
+            setup_usb.check(MockPico('other'), 'fixture', 'wifi')
+
+
+    def test_partial_write(self):
+        for stage in ('wifi','mqtt'):
+            board=MockPico('fixture')
+            board.responses[0]='PICOHEAT/2 fixture 0 RECOVERY'
+            with self.assertRaisesRegex(ValueError,'Reboot'):
+                setup_usb.check(board,'fixture',stage)
+            self.assertEqual(board.commands,[b'PICOHEAT?\n'])
+
+    def test_recovery(self):
+        for stage in ('wifi','mqtt'):
+            board=MockPico('fixture')
+            board.responses[0]='PICOHEAT/2 fixture 0 CFG'
+            with self.assertRaisesRegex(ValueError,'broker profile'):
+                setup_usb.check(board,'fixture',stage)
+            self.assertEqual(board.commands,[b'PICOHEAT?\n'])
+            board=MockPico('fixture')
+            board.responses[1]=board.responses[1].replace('broker_saved=0','broker_saved=1')
+            with self.assertRaises(ValueError):
+                setup_usb.check(board,'fixture',stage)
+        with self.assertRaisesRegex(ValueError,'Save Wi-Fi first'):
+            setup_usb.check(MockPico('fixture'),'fixture','mqtt')
+        board=MockPico('fixture')
+        board.responses[1]=board.responses[1].replace('wifi_saved=0','wifi_saved=1')
+        setup_usb.check(board,'fixture','mqtt')
 
 
 if __name__ == '__main__':

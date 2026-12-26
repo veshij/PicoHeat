@@ -1,4 +1,4 @@
-"""Initial USB setup for an unconfigured PicoHeat 1.13 bench board."""
+"""Initial USB setup for an unconfigured PicoHeat 1.14.7 bench board."""
 import argparse
 from getpass import getpass, GetPassWarning
 import ipaddress
@@ -36,17 +36,30 @@ def ask(board, command):
     return board.readline().decode('ascii', errors='replace').strip()
 
 
-def check(board, chip):
+def check(board, chip, stage):
     time.sleep(0.4)
     board.reset_input_buffer()
     ident = ask(board, 'PICOHEAT?').split()
+    if len(ident)==4 and ident[:2]==['PICOHEAT/2',chip] and ident[3]=='RECOVERY':
+        raise ValueError('Profile write failed. Reboot with the bench interface disconnected, then check INFO.')
+    if ident == ['PICOHEAT/2', chip, '0', 'CFG']:
+        raise ValueError('A broker profile is stored. Check INFO before repairing Wi-Fi.')
     if ident != ['PICOHEAT/2', chip, '0', 'USB']:
         raise ValueError('Wrong device, configured profile or autostart enabled')
     info = ask(board, 'INFO')
-    if not (info.startswith('PicoHeat 1.13 ') and ' broker=unset ' in info
-            and info.endswith(' auto=0 boot_auto=0')):
-        raise ValueError('Expected a paused PicoHeat 1.13 without a direct profile')
+    if not (info.startswith('PicoHeat 1.14.7 ') and ' broker=unset ' in info
+            and ' broker_saved=0 ' in info and info.endswith(' auto=0 boot_auto=0')):
+        raise ValueError('Expected a paused PicoHeat 1.14.7 without a direct profile')
+    if stage == 'mqtt' and ' wifi_saved=1 ' not in info:
+        raise ValueError('Save Wi-Fi first. Pairing and broker settings were left unchanged.')
 
+
+def pairing_key(key):
+    if not key:
+        return secrets.token_hex(32)
+    if not re.fullmatch('[0-9a-fA-F]{64}',key):
+        raise ValueError('Invalid key length or format')
+    return key.lower()
 
 def main():
     import serial
@@ -61,19 +74,16 @@ def main():
     else:
         direct = profile(input('MQTT IPv4: '), input('MQTT user: '), getpass('MQTT password: '))
         key = getpass('New pairing key (64 hex digits, blank for random HA-only setup): ')
-        if not key:
-            key = secrets.token_hex(32)
-        if not re.fullmatch('[0-9a-fA-F]{64}', key):
-            raise ValueError('Invalid key length or format')
+        key = pairing_key(key)
         commands = [('PAIR TEST ' + key, 'PAIRED'), (direct, 'HA SAVED')]
     with serial.Serial(args.port, 115200, timeout=5, write_timeout=3) as board:
-        check(board, args.chip)
+        check(board, args.chip, args.stage)
         prompt = 'Wi-Fi data' if args.stage == 'wifi' else 'pairing key and broker data'
         if input(f'Replace {prompt} on {args.chip}? Type YES: ') != 'YES':
             return
         for command, expected in commands:
             if ask(board, command) != expected:
-                raise SystemExit('Save not confirmed. Check INFO before retrying.')
+                raise SystemExit('Save not confirmed. Reboot with the bench interface disconnected, then check INFO.')
             print(expected)
 
 

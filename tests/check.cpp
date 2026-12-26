@@ -3,6 +3,7 @@
 #include "../HeaterMonitor/RawQueue.h"
 #include "../HeaterMonitor/Display.h"
 #include "../HeaterMonitor/LocalPoll.h"
+#include "mocks/EEPROM.h"
 #include <cassert>
 #include <iostream>
 #include <string>
@@ -15,6 +16,41 @@ struct FakeClient {
 };
 int main(int argc,char**argv){
     const bool exportFrames=argc>1&&std::string(argv[1])=="--frames";
+    auto &store=EEPROM;
+    store.put(LocalPoll::slot,LocalPoll::autoMark);
+    assert(store.commit());
+    store.writes=0;
+    LocalPoll paused;
+    paused.boot(store,false,100);
+    assert(paused.saved&&!paused.enabled);
+    assert(paused.save(store,false)&&!paused.saved&&store.writes==1);
+    LocalPoll fixed;
+    fixed.boot(store,true,500);
+    assert(!fixed.saved&&!fixed.enabled&&fixed.save(store,false)&&store.writes==1);
+    store.ok=false;assert(!fixed.save(store,true)&&!fixed.saved&&!store.ram[416]);
+    store.ok=true;assert(fixed.save(store,true));
+    LocalPoll restored;restored.boot(store,true,700);
+    assert(restored.enabled&&restored.saved&&!restored.due(3199)&&restored.due(3200));
+    restored.set(false,800);
+    store.skip=true;
+    assert(!restored.save(store,false)&&restored.saved&&!restored.enabled);
+    store.skip=false;store.damage=true;
+    assert(!restored.save(store,false)&&!restored.saved);
+    // The marker changed but a neighboring byte failed. A same-value retry must write.
+    auto n=store.writes;
+    assert(!restored.save(store,false)&&store.writes==n+1);
+    store.damage=false;
+    assert(restored.save(store,false)&&store.writes==n+2);
+    store.damage=true;
+    assert(!restored.save(store,true)&&restored.saved&&!restored.enabled);
+    store.damage=false;
+    assert(restored.save(store,false)&&!restored.saved);
+    store.reboot();
+    LocalPoll restarted;
+    restarted.boot(store,true,0);
+    assert(!restarted.saved&&!restarted.enabled);
+    n=store.writes;
+    assert(restarted.save(store,false)&&store.writes==n);
     LocalPoll timer;
     assert(!timer.due(23000));
     timer.set(true,0xfffffe00u,true);
@@ -25,7 +61,9 @@ int main(int argc,char**argv){
     timer.started(25000); // remote scan resets the next deadline
     assert(!timer.due(31000)&&timer.due(35000));
     assert(timer.allowReconnect(30000)&&!timer.allowReconnect(33700));
+    assert(timer.allowHandshake(28200)&&!timer.allowHandshake(28800));
     timer.set(false,36000);
+    assert(timer.allowHandshake(50000));
     assert(!timer.due(99999)&&timer.allowReconnect(99999));
     timer.set(true,100000);
     assert(timer.due(100000));
@@ -36,17 +74,17 @@ int main(int argc,char**argv){
     Diagnostics d;
     d.begin(0,0);d.capture(0xff,100);d.result="No reply";
     queue.add(d,10000);
-    assert(queue.flushOne(client,"raw",11000,true));
+    assert(queue.flushOne(client,"raw",11000));
     assert(client.last.find("\"hex\":\"FF\"")!=std::string::npos);
     client.last.clear();
-    queue.ack((const uint8_t*)"1122334455667788:2",18);
-    queue.flushOne(client,"raw",12000,true);assert(client.last.empty());
-    queue.reconnect();queue.flushOne(client,"raw",13000,true);
+    queue.brokerEcho((const uint8_t*)"1122334455667788:2",18);
+    queue.flushOne(client,"raw",12000);assert(client.last.empty());
+    queue.reconnect();queue.flushOne(client,"raw",13000);
     assert(client.last.find("\"age_ms\":3")!=std::string::npos);
-    queue.ack((const uint8_t*)"1122334455667788:1",18);
-    client.last.clear();queue.flushOne(client,"raw",6000000,true);assert(client.last.empty());
+    queue.brokerEcho((const uint8_t*)client.last.data(),client.last.size());
+    client.last.clear();queue.flushOne(client,"raw",6000000);assert(client.last.empty());
     for(int i=0;i<65;i++){d.begin(0,0);queue.add(d,100);}
-    queue.flushOne(client,"raw",6000000,true);
+    queue.flushOne(client,"raw",6000000);
     assert(client.last.find("\"dropped\":1")!=std::string::npos);
     assert(client.last.find("\"seq\":3")!=std::string::npos);
     assert(queue.pending()==64&&queue.dropped()==1);
@@ -54,13 +92,16 @@ int main(int argc,char**argv){
     capture.begin(0,2);
     for(int i=0;i<260;++i)capture.capture(uint8_t(i),2700+i);
     assert(capture.firstUs==2700 && capture.total==260);
-    assert(strlen(capture.hex)==512 && !strncmp(capture.hex,"000102",6));
-    assert(!strcmp(capture.hex+508,"FEFF"));
     char out[864];
     capture.format(out,sizeof(out));
+    const char *hex=strstr(out,"\"hex\":\"");
+    assert(hex && !strncmp(hex+7,"000102",6));
+    assert(!strcmp(hex+7+508,"FEFF\"}"));
     assert(strstr(out,"\"truncated\":1") && out[strlen(out)-1]=='}');
     capture.begin(1,0);
-    assert(capture.seq==2 && !capture.total && !capture.hex[0] && capture.firstUs==-1);
+    capture.format(out,sizeof(out));
+    assert(capture.seq==2 && !capture.total && capture.firstUs==-1);
+    assert(strstr(out,"\"hex\":\"\"}"));
     assert(crc((const uint8_t*)"123456789",9)==0x4b37);
     Config c{};std::string wire;
     std::cin>>wire;
@@ -77,9 +118,9 @@ int main(int argc,char**argv){
     assert(s.starts==1&&s.runtime==4000);
     s=Stats{};s.sample(0xfffffff0,true,true);s.sample(84,true,true);assert(s.runtime==100);
     uint8_t q[8];
-    makeRequest(q,Part::First);
+    makeRead(q,0,base(Part::First),words(Part::First));
     assert(q[0]==127&&q[1]==4&&q[2]==0&&q[3]==0&&q[4]==0&&q[5]==8&&crc(q,8)==0);
-    makeRequest(q,Part::Second);
+    makeRead(q,0,base(Part::Second),words(Part::Second));
     assert(q[0]==127&&q[1]==4&&q[2]==0&&q[3]==8&&q[4]==0&&q[5]==7&&crc(q,8)==0);
     uint16_t expect[]={1024,2000,1260,1270,604,1380,7967,0,0,1263,1380,40,1250,30,0};
     uint8_t a0[21]={},a8[19]={};
@@ -110,13 +151,7 @@ int main(int argc,char**argv){
     a8[7]^=4;assert(!bad.accept(a8,19,Part::Second));
     assert(!bad.commit(r,100)&&r.cycle==99);
     expect[3]=65535;assert(!sample(r)&&r.tank==1270);
-    char topic[128],body[2048];
-    for(unsigned i=0;i<sizeof(fields)/sizeof(fields[0]);i++){
-        assert(discovery("ph_1234567890ABCDEF_com",i,topic,128,body,950));
-        if(exportFrames)std::cout<<topic<<' ';
-        std::cout<<body<<'\n';
-    }
-    assert(!discovery("id",54,topic,128,body,950));
+    char body[2048];
     expect[3]=1188;expect[5]=0;expect[10]=1;expect[12]=65535;expect[6]=0x1f00;
     expect[0]=4025;expect[1]=200;expect[7]=0xffff;expect[4]=uint16_t(-13);
     assert(sample(r)&&!r.heat&&r.target==-1&&r.problems==65535);
@@ -141,15 +176,15 @@ int main(int argc,char**argv){
             d15.durationUs=190000;d15.result="OK";
             q15.add(d15,1000000+1000000*d15.seq);
         }
-        assert(q15.flushOne(c15,"raw",3100000,true));std::cout<<c15.last<<'\n';
-        q15.ack((const uint8_t*)"aaaabbbbccccdddd:1",18);
-        assert(q15.flushOne(c15,"raw",3200000,true));std::cout<<c15.last<<'\n';
+        assert(q15.flushOne(c15,"raw",3100000));std::cout<<c15.last<<'\n';
+        q15.brokerEcho((const uint8_t*)c15.last.data(),c15.last.size());
+        assert(q15.flushOne(c15,"raw",3200000));std::cout<<c15.last<<'\n';
     }
     for(unsigned i=0;i<16;++i){
         Reading x;expect[7]=1u<<i;assert(sample(x));
         assert(payload(body,sizeof(body),s,x)>0);
         for(unsigned j=0;j<16;++j){
-            std::string key=std::string("\"")+fields[38+j].key+"\":\""+(i==j?"ON":"OFF")+"\"";
+            std::string key=std::string("\"")+faultKeys[j]+"\":\""+(i==j?"ON":"OFF")+"\"";
             assert(strstr(body,key.c_str()));
         }
     }

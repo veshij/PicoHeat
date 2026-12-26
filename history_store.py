@@ -9,6 +9,13 @@ import re
 import sqlite3
 import sys
 
+LEGACY_VIEW="""CREATE VIEW readings AS
+        SELECT device,boot,page,slot,cycle,up_s,utc,datetime(utc,'unixepoch') AS measured_utc,
+               r2/10.0 AS ntc_f,r3/10.0 AS tank_f,r4/10.0 AS mcu_f,
+               r5/10.0 AS dial_f,CASE WHEN r10>1 THEN r10/10.0 END AS target_f,
+               (r6 & 63)!=0 AS heat_request,r7 AS faults
+        FROM samples"""
+
 def open_archive(path):
     db=sqlite3.connect(path)
     db.execute("PRAGMA journal_mode=WAL")
@@ -19,12 +26,30 @@ def open_archive(path):
         cycle INTEGER NOT NULL, up_s INTEGER NOT NULL, utc INTEGER, {cols},
         PRIMARY KEY(device,boot,page,slot)) WITHOUT ROWID""")
     db.execute("CREATE INDEX IF NOT EXISTS sample_time ON samples(device,utc)")
-    db.execute("""CREATE VIEW IF NOT EXISTS readings AS
+    # Replace only the original bundled view. Preserve custom views and raw samples.
+    view="""CREATE VIEW readings AS
         SELECT device,boot,page,slot,cycle,up_s,utc,datetime(utc,'unixepoch') AS measured_utc,
-               r2/10.0 AS ntc_f,r3/10.0 AS tank_f,r4/10.0 AS mcu_f,
-               r5/10.0 AS dial_f,CASE WHEN r10>1 THEN r10/10.0 END AS target_f,
+               (CASE WHEN r2>=32768 THEN r2-65536 ELSE r2 END)/10.0 AS ntc_f,
+               r3/10.0 AS tank_f,
+               (CASE WHEN r4>=32768 THEN r4-65536 ELSE r4 END)/10.0 AS mcu_f,
+               CASE WHEN r5 BETWEEN 100 AND 2000 THEN r5/10.0 END AS dial_f,
+               CASE WHEN r10 BETWEEN 100 AND 2000 THEN r10/10.0 END AS target_f,
                (r6 & 63)!=0 AS heat_request,r7 AS faults
-        FROM samples""")
+        FROM samples"""
+    # Check and migrate under the same write lock. Dropping a view also
+    # drops its INSTEAD OF triggers, so leave such views under user control.
+    with db:
+        db.execute("BEGIN IMMEDIATE")
+        existing=db.execute("""SELECT sql FROM sqlite_master
+            WHERE type IN ('table','view') AND name='readings' COLLATE NOCASE""").fetchone()
+        if not existing:
+            db.execute(view)
+        elif " ".join(existing[0].split())==" ".join(LEGACY_VIEW.split()):
+            trigger=db.execute("""SELECT 1 FROM sqlite_master
+                WHERE type='trigger' AND tbl_name='readings' COLLATE NOCASE""").fetchone()
+            if not trigger:
+                db.execute("DROP VIEW readings")
+                db.execute(view)
     return db
 
 def uint(v,limit=0xffffffff):
@@ -56,6 +81,22 @@ def ingest(db,device,payload):
                        "ON CONFLICT(device,boot,page,slot) DO UPDATE SET utc=excluded.utc "
                        "WHERE samples.utc IS NULL AND excluded.utc IS NOT NULL",values)
 
+def require_qos1(reasons):
+    if len(reasons)!=1 or reasons[0].is_failure or reasons[0].value!=1:
+        raise RuntimeError("History needs a QoS 1 subscription. Check broker permissions.")
+
+def receive_batch(client,db,device,topic,msg):
+    if msg.topic!=topic:
+        return
+    if msg.qos!=1:
+        raise RuntimeError("History delivery requires QoS 1. Check the publisher and broker.")
+    try:
+        ingest(db,device,msg.payload)
+    except (ValueError,KeyError,TypeError,RecursionError) as exc:
+        print(f"Rejected invalid batch: {exc}",file=sys.stderr)
+    # SQLite exceptions propagate without acknowledging a failed commit.
+    client.ack(msg.mid,msg.qos)
+
 def main():
     import paho.mqtt.client as mqtt
     parser=argparse.ArgumentParser(description=__doc__)
@@ -76,18 +117,10 @@ def main():
             raise RuntimeError(f"MQTT connection refused: {code}")
         c.subscribe(topic,qos=1)
     def subscribed(c,userdata,mid,reasons,props):
-        if not reasons or reasons[0].is_failure:
-            raise RuntimeError("MQTT history subscription denied")
+        require_qos1(reasons)
         print(f"Subscribed to {topic} ({reasons[0]})",flush=True)
     def received(c,userdata,msg):
-        if msg.topic==topic:
-            try:
-                ingest(db,args.device,msg.payload)
-            except (ValueError,KeyError,TypeError,RecursionError) as exc:
-                print(f"Rejected invalid batch: {exc}",file=sys.stderr)
-        # SQLite exceptions propagate without acknowledging a failed commit.
-        if msg.qos:
-            c.ack(msg.mid,msg.qos)
+        receive_batch(c,db,args.device,topic,msg)
     client.on_connect=connected
     client.on_subscribe=subscribed
     client.on_message=received

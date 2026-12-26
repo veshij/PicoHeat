@@ -38,18 +38,25 @@ enum class Part { First, Second };
 constexpr unsigned base(Part p){return p==Part::First?0:8;}
 constexpr unsigned words(Part p){return p==Part::First?8:7;}
 constexpr unsigned length(Part p){return 5+words(p)*2;}
-inline void makeRequest(uint8_t (&q)[8],Part p){
-    const uint8_t prefix[]={0x7f,4,0,uint8_t(base(p)),0,uint8_t(words(p))};
-    memcpy(q,prefix,6);uint16_t c=crc(q,6);q[6]=c;q[7]=c>>8;
+// All FC04 reads use the same frame, whether scheduled or part of a preflight.
+inline void makeRead(uint8_t (&q)[8],unsigned bank,unsigned offset,unsigned count){
+    q[0]=0x7f; q[1]=4; q[2]=bank; q[3]=offset; q[4]=0; q[5]=count;
+    const uint16_t c=crc(q,6);
+    q[6]=c; q[7]=c>>8;
 }
 inline uint16_t be16(const uint8_t *p){return (uint16_t(p[0])<<8)|p[1];}
+inline bool decodeRead(const uint8_t *p,size_t n,unsigned count,uint16_t *out){
+    if(!count || count>8 || n!=5+2*count || p[0]!=0x7f ||
+       p[1]!=4 || p[2]!=2*count || crc(p,n))return false;
+    for(unsigned i=0;i<count;i++)out[i]=be16(p+3+2*i);
+    return true;
+}
 struct Scan {
     Reading next{};
     bool first=false,complete=false;
     bool accept(const uint8_t *p,size_t n,Part part){
-        if(complete || (part==Part::Second)!=first || n!=length(part) ||
-           p[0]!=0x7f || p[1]!=4 || p[2]!=words(part)*2 || crc(p,n))return false;
-        for(unsigned i=0;i<words(part);++i)next.regs[base(part)+i]=be16(p+3+2*i);
+        if(complete || (part==Part::Second)!=first)return false;
+        if(!decodeRead(p,n,words(part),next.regs+base(part)))return false;
         if(part==Part::First){first=true;return true;}
         complete=true;
         return true;

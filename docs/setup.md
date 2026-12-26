@@ -29,7 +29,9 @@ The output is `build/firmware/HeaterMonitor.ino.uf2`. The generated PIO and Disc
 > [!IMPORTANT]
 > Select **4 MiB Flash / 3 MiB FS**. The journal occupies `0x0FE000` through `0x3FDFFF` inclusive. EEPROM starts at `0x3FE000`. Keep LittleFS images and OTA updates out of the journal area. The firmware disables journal writes if the layout does not match.
 
-## Upgrade from 1.12
+## Upgrade from 1.12 or 1.13
+
+Home Assistant receives updated control topics and templates through MQTT Discovery. Allow both broker connections and wait for clock synchronization before checking the controls. If you use a separate signed Setback client, [update its signing context](mqtt.md#recovery-after-a-disconnect) before sending commands.
 
 1. Record the dial setting and effective setpoint for comparison. Back up any data you need to keep.
 2. Power off the Pico and disconnect the bench board and probes from GP0 and GP1. Hold BOOTSEL while connecting the USB cable. Copy the UF2 to the bootloader drive. Avoid a full flash erase.
@@ -38,7 +40,7 @@ The output is `build/firmware/HeaterMonitor.ino.uf2`. The generated PIO and Disc
 
 ## Set up a new Pico
 
-The setup utility expects firmware **1.13** with `broker=unset`, `auto=0` and `boot_auto=0`. Skip this utility for routine upgrades. The first step replaces Wi-Fi credentials. The second replaces the pairing key and broker profile. Each step requires confirmation. Back up any existing pairing key before reconfiguring an older device.
+The setup utility expects firmware **1.14.7** with `broker=unset`, `broker_saved=0`, `auto=0` and `boot_auto=0`. The MQTT step also requires `wifi_saved=1`. Skip this utility for routine upgrades. The first step replaces Wi-Fi credentials. The second replaces the pairing key and broker profile. Each step requires confirmation. Back up any existing pairing key before reconfiguring an older device.
 
 1. Flash the UF2 with the bench interface disconnected. Send `PICOHEAT?` over the USB serial terminal. Copy the chip ID from the second field of the response. Close the terminal to release the port.
 2. Use Python 3.11 and pyserial. Substitute your serial port and chip ID in both commands.
@@ -54,10 +56,10 @@ The setup utility expects firmware **1.13** with `broker=unset`, `auto=0` and `b
    python tools/setup_usb.py mqtt --port COM4 --chip 0123456789ABCDEF
    ```
 
-4. Enter the broker IPv4 address, username and password. MQTT credentials must use printable ASCII without spaces. The username limit is 64 characters and the password limit is 96. For Home Assistant alone, leave the new pairing key blank to generate a random key. The utility keeps no copy on the host. For a custom client that signs commands, generate a separate 32-byte random secret, store it in a secret manager and enter it as 64 hexadecimal digits.
+4. Enter the broker IPv4 address, username and password. MQTT credentials must use printable ASCII without spaces. The username limit is 64 characters and the password limit is 96. For Home Assistant alone, leave the new pairing key blank to generate a random key. The utility keeps no copy on the host. For a custom client that signs commands, generate a separate 32-byte random secret, store it in a secret manager and enter it as 64 hexadecimal digits. The setup tool accepts mixed case and sends lowercase digits to the Pico.
 5. After `HA SAVED`, wait for the reboot. Send `INFO` and `HISTORY?`. Look for `status=MQ` for MQTT and `active=true` for the journal. Polling remains paused until you start it.
 
-The USB utility has been tested with a simulator. If setup is interrupted, check `INFO` before retrying. Keep credentials out of serial logs.
+The USB utility has been tested with a simulator. If a Wi-Fi, broker or pairing write fails verification, the LCD requests a reboot and `PICOHEAT?` reports `RECOVERY`. The Pico blocks additional settings writes, including the polling preference, and suspends network service. USB history export, `STOP` and `REBOOT LOCAL` remain available. In recovery, `STOP` cannot persist a pause. Keep the bench interface disconnected, reboot and check `INFO` before retrying. A profile may already be valid in flash even if verification of the shared sector failed. Keep credentials out of serial logs.
 
 ## USB commands
 
@@ -68,7 +70,13 @@ The USB utility has been tested with a simulator. If setup is interrupted, check
 | `READ`, `LCD?`, `RX?` | Show current readings, LCD contents or the latest receive diagnostics |
 | `HISTORY?`, `HISTORY 1` | Show journal statistics or read a specific page |
 | `LOCAL AUTO 10` | Poll every 10 seconds and enable polling at startup |
-| `STOP` | Pause polling, save the pause and flush the partial page to flash |
+| `STOP` | Pause polling, invalidate the current signing challenge, save the pause and flush the partial page to flash |
 | `REBOOT LOCAL` | Flush the buffer and reboot |
 
+Scheduled polls, manual reads, Setback preflight and Setback readback share one counter for the two halves of bank 0. A complete, validated base scan resets it. Three counted failures lock the reader until reboot. The Pico keeps retrying a completely silent scheduled poll without changing the count. A missing second half always counts as a failure. Additional bank reads do not affect the counter.
+
+The Pico checks all 768 bytes of the shared EEPROM image against flash when saving Wi-Fi, the pairing key, the broker profile or the polling preference. A mismatch fails the save. After a save attempt, `boot_auto` reflects the marker read directly from flash. A repeated STOP rewrites an inconsistent image even if the cached preference is already off. On a flash error, STOP still pauses the current session. Leave the interface disconnected until the saved preference is verified.
+
 Starting a poll drives GP0. Only start polling on the isolated bench. After retiring the old Windows bridge, keep Mosquitto and Home Assistant running. If they run in a virtual machine, the connection drops when the host sleeps.
+
+If `INFO` shows `status=CFG` and `broker=stored`, a broker profile is present but startup failed. Check `wifi_saved` and `broker_saved` separately. The setup utility stops before changing an existing broker profile. If only Wi-Fi is missing, use a trusted USB client to send `SAVE ` followed by the hexadecimal record returned by `wifi_record(ssid, password)` in [setup_usb.py](../tools/setup_usb.py) and a line feed. Keep the record out of shell history and logs because it contains the Wi-Fi password. Wait for `SAVED` and verify the broker address in `INFO` after reboot. Repairing Wi-Fi can reactivate that profile on reboot. Keep the bench interface disconnected, send `STOP` before repair and confirm `STOPPED`. Check that `INFO` reports both `auto=0` and `boot_auto=0`.
